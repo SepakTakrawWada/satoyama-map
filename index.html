@@ -1,0 +1,3753 @@
+<!DOCTYPE html>
+<html lang="ja"><head><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>近大農学部 里山オープンワールド探索マップ</title>
+
+  <!-- Google Fonts: Inter & Noto Sans JP & Shippori Mincho -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Noto+Sans+JP:wght@400;500;700;800&amp;family=Shippori+Mincho:wght@700;800&amp;display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+            serif: ['Shippori Mincho', 'serif']
+          },
+          colors: {
+            forest: {
+              50: '#f1f8f5',
+              100: '#dceee6',
+              200: '#b8dccd',
+              600: '#2d6a4f',
+              700: '#1f533c',
+              800: '#173d2f',
+              900: '#0f2b21',
+              950: '#081b14'
+            },
+            cream: {
+              DEFAULT: '#faf7f0',
+              border: '#e7dfd0'
+            },
+            mystic: {
+              light: '#f3e8ff',
+              DEFAULT: '#7c3aed',
+              dark: '#4c1d95'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet CSS & JS (地図エンジン) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+
+  <!-- QRコード生成 (qrcodejs) & カメラ読取 (html5-qrcode) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Leaflet カスタムスタイル */
+    .leaflet-container {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background: #e5efe8;
+    }
+
+    /* カスタムピン */
+    .ow-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.2s ease;
+      cursor: pointer;
+    }
+    .ow-pin:hover {
+      transform: scale(1.1);
+    }
+    .ow-pin-unknown {
+      background: linear-gradient(135deg, #1e293b, #334155);
+      color: #fde68a;
+      font-family: 'Shippori Mincho', serif;
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .ow-pin-secret {
+      background: linear-gradient(135deg, #5b21b6, #9333ea);
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);
+    }
+
+    /* 現在地パルスアニメーション */
+    .user-pulse-wrap {
+      position: relative;
+      width: 24px;
+      height: 24px;
+    }
+    .user-pulse-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: rgba(37, 99, 235, 0.35);
+      animation: userPulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+    .user-pulse-dot {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.55);
+    }
+    @keyframes userPulse {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* 発見演出・紙吹雪アニメーション */
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -16px;
+      width: 10px;
+      height: 16px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 120;
+      animation: confettiFall 2.4s ease-out forwards;
+    }
+
+    @keyframes stampPop {
+      0% { transform: scale(2.2) rotate(-14deg); opacity: 0; }
+      60% { transform: scale(0.92) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-stamp-pop {
+      animation: stampPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 印刷専用スタイル（A4 QRシート出力用） */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #qr-print-modal,
+      #qr-print-modal * {
+        visibility: visible !important;
+      }
+      #qr-print-modal {
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+      }
+      #qr-print-sheet-shell {
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #qr-print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 16px !important;
+      }
+      .qr-print-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+
+    /* スクロールバー調整 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, Noto Sans JP, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-20{bottom:5rem}.bottom-3{bottom:0.75rem}.left-1\/2{left:50%}.left-3{left:0.75rem}.right-3{right:0.75rem}.top-16{top:4rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-30{z-index:30}.z-\[110\]{z-index:110}.z-\[400\]{z-index:400}.z-\[410\]{z-index:410}.z-\[450\]{z-index:450}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[75\]{z-index:75}.z-\[78\]{z-index:78}.z-\[80\]{z-index:80}.z-\[85\]{z-index:85}.mx-auto{margin-left:auto;margin-right:auto}.-mt-4{margin-top:-1rem}.mb-1{margin-bottom:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-2\.5{margin-top:0.625rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-\[100dvh\]{height:100dvh}.h-1{height:0.25rem}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-2\.5{height:0.625rem}.h-20{height:5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-60{height:15rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[75vh\]{max-height:75vh}.max-h-\[86dvh\]{max-height:86dvh}.max-h-\[90dvh\]{max-height:90dvh}.min-h-\[220px\]{min-height:220px}.w-10{width:2.5rem}.w-2\.5{width:0.625rem}.w-20{width:5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-44{width:11rem}.w-60{width:15rem}.w-8{width:2rem}.w-\[92\%\]{width:92%}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-\[165px\]{max-width:165px}.max-w-\[88vw\]{max-width:88vw}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-2{--tw-translate-y:-0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.appearance-none{-webkit-appearance:none;appearance:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.break-all{word-break:break-all}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-t-3xl{border-top-left-radius:1.5rem;border-top-right-radius:1.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-300\/70{border-color:rgb(252 211 77 / 0.7)}.border-cream-border{--tw-border-opacity:1;border-color:rgb(231 223 208 / var(--tw-border-opacity, 1))}.border-forest-100{--tw-border-opacity:1;border-color:rgb(220 238 230 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-cream{--tw-bg-opacity:1;background-color:rgb(250 247 240 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-blue-600\/95{background-color:rgb(37 99 235 / 0.95)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-forest-100{--tw-bg-opacity:1;background-color:rgb(220 238 230 / var(--tw-bg-opacity, 1))}.bg-forest-50{--tw-bg-opacity:1;background-color:rgb(241 248 245 / var(--tw-bg-opacity, 1))}.bg-forest-800{--tw-bg-opacity:1;background-color:rgb(23 61 47 / var(--tw-bg-opacity, 1))}.bg-forest-900{--tw-bg-opacity:1;background-color:rgb(15 43 33 / var(--tw-bg-opacity, 1))}.bg-forest-950{--tw-bg-opacity:1;background-color:rgb(8 27 20 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-slate-950\/55{background-color:rgb(2 6 23 / 0.55)}.bg-slate-950\/75{background-color:rgb(2 6 23 / 0.75)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-slate-950\/90{background-color:rgb(2 6 23 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-forest-600{--tw-gradient-from:#2d6a4f var(--tw-gradient-from-position);--tw-gradient-to:rgb(45 106 79 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-700{--tw-gradient-from:#1f533c var(--tw-gradient-from-position);--tw-gradient-to:rgb(31 83 60 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-800{--tw-gradient-from:#173d2f var(--tw-gradient-from-position);--tw-gradient-to:rgb(23 61 47 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-900{--tw-gradient-from:#0f2b21 var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 43 33 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-slate-900{--tw-gradient-from:#0f172a var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 23 42 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-forest-800{--tw-gradient-to:rgb(23 61 47 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #173d2f var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-mystic-dark{--tw-gradient-to:rgb(76 29 149 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #4c1d95 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-emerald-500{--tw-gradient-to:#10b981 var(--tw-gradient-to-position)}.to-emerald-600{--tw-gradient-to:#059669 var(--tw-gradient-to-position)}.to-emerald-700{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.to-forest-700{--tw-gradient-to:#1f533c var(--tw-gradient-to-position)}.to-purple-900{--tw-gradient-to:#581c87 var(--tw-gradient-to-position)}.object-contain{object-fit:contain}.p-0{padding:0px}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-1{padding-bottom:0.25rem}.pb-24{padding-bottom:6rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-serif{font-family:Shippori Mincho, serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-forest-100\/80{color:rgb(220 238 230 / 0.8)}.text-forest-100\/85{color:rgb(220 238 230 / 0.85)}.text-forest-700{--tw-text-opacity:1;color:rgb(31 83 60 / var(--tw-text-opacity, 1))}.text-forest-800{--tw-text-opacity:1;color:rgb(23 61 47 / var(--tw-text-opacity, 1))}.text-forest-900{--tw-text-opacity:1;color:rgb(15 43 33 / var(--tw-text-opacity, 1))}.text-forest-950{--tw-text-opacity:1;color:rgb(8 27 20 / var(--tw-text-opacity, 1))}.text-mystic{--tw-text-opacity:1;color:rgb(124 58 237 / var(--tw-text-opacity, 1))}.text-mystic-dark{--tw-text-opacity:1;color:rgb(76 29 149 / var(--tw-text-opacity, 1))}.text-purple-100{--tw-text-opacity:1;color:rgb(243 232 255 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/90{color:rgb(255 255 255 / 0.9)}.accent-forest-700{accent-color:#1f533c}.opacity-0{opacity:0}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_-4px_14px_rgba\(0\2c 0\2c 0\2c 0\.05\)\]{--tw-shadow:0 -4px 14px rgba(0,0,0,0.05);--tw-shadow-colored:0 -4px 14px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.hover\:bg-amber-300:hover{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.hover\:bg-forest-900:hover{--tw-bg-opacity:1;background-color:rgb(15 43 33 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:from-forest-800:hover{--tw-gradient-from:#173d2f var(--tw-gradient-from-position);--tw-gradient-to:rgb(23 61 47 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:from-forest-900:hover{--tw-gradient-from:#0f2b21 var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 43 33 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-emerald-700:hover{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.hover\:to-emerald-800:hover{--tw-gradient-to:#065f46 var(--tw-gradient-to-position)}.hover\:text-red-700:hover{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-forest-700:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(31 83 60 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:hidden{display:none}.sm\:w-52{width:13rem}.sm\:max-w-lg{max-width:32rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}</style></head>
+
+<body class="bg-cream text-slate-800 h-[100dvh] flex flex-col overflow-hidden select-none">
+
+  <!-- =========================================================
+       埋め込み設定データ（パターンA：HTML書き出し時にここが自動更新されます）
+  ========================================================== -->
+  <script id="app-config-data" type="application/json">
+{
+  "configVersion": 2,
+  "publicMode": false,
+  "site": {
+    "title": "近大農学部 里山探索マップ",
+    "subtitle": "オープンワールド・QR開拓フィールドガイド",
+    "guideTitle": "里山オープンワールド探索図鑑",
+    "guideIntro": "決まった順路はありません。まほろば館西側のため池や里山を自由に歩き回り、現地のQRコードを読み取って「？」の正体と秘密のスポットを解き明かしましょう。",
+    "secretRadarText": "近くに地図にない気配を感じる…！周囲のQRコードを探してみよう"
+  },
+  "qrBaseUrl": "",
+  "spots": [
+    {
+      "id": "spot_a",
+      "name": "地点A",
+      "hintTitle": "未開拓エリア（ため池のほとり）",
+      "hint": "大きなため池を囲む周回道路沿い、水辺が見えるポイントにQRコードが設置されています。",
+      "desc": "キャンパス西側にある大きなため池のほとり（仮）です。\n水鳥や水生植物の観察ポイント、季節ごとの風景などを図鑑テキストとして自由に書き換えられます。",
+      "category": "自然・水辺",
+      "icon": "🦆",
+      "lat": 34.671,
+      "lng": 135.7315,
+      "isSecret": false,
+      "radius": 35,
+      "photos": [],
+      "videoUrl": "",
+      "videoCaption": ""
+    },
+    {
+      "id": "spot_b",
+      "name": "地点B",
+      "hintTitle": "未開拓エリア（西の森）",
+      "hint": "ループ道路の西側、木々に囲まれた静かな里山の森エリアにQRコードがあります。",
+      "desc": "周回道路の西側に広がる里山の森スポット（仮）です。\n雑木林の樹種や木漏れ日の散策ポイントなどを紹介する枠として活用できます。",
+      "category": "森・広場",
+      "icon": "🌲",
+      "lat": 34.6708,
+      "lng": 135.7298,
+      "isSecret": false,
+      "radius": 35,
+      "photos": [],
+      "videoUrl": "",
+      "videoCaption": ""
+    },
+    {
+      "id": "spot_c",
+      "name": "地点C",
+      "hintTitle": "未開拓エリア（北の小水路）",
+      "hint": "北側にある小さな水路（沢）と里山入口のあたりにQRコードがあります。",
+      "desc": "北の小水路・里山入口付近のスポット（仮）です。\n地形の高低差や水の流れ、周辺の生き物についての解説を載せられます。",
+      "category": "展望・尾根",
+      "icon": "🌿",
+      "lat": 34.6721,
+      "lng": 135.7326,
+      "isSecret": false,
+      "radius": 35,
+      "photos": [],
+      "videoUrl": "",
+      "videoCaption": ""
+    },
+    {
+      "id": "spot_secret",
+      "name": "シークレット地点（仮）",
+      "hintTitle": "未知のスポット",
+      "hint": "地図に載っていない未知のスポット。南の小池の奥に隠されたQRコードを探してみよう。",
+      "desc": "南の小池の奥にひっそりと隠されたシークレットスポット（仮）です！\n現地でQRコードを読み取ることで、マップに特別なピンが刻まれます。",
+      "category": "秘密の場所",
+      "icon": "✨",
+      "lat": 34.6693,
+      "lng": 135.7312,
+      "isSecret": true,
+      "radius": 30,
+      "photos": [],
+      "videoUrl": "",
+      "videoCaption": ""
+    }
+  ]
+}
+  </script>
+
+  <!-- =========================================================
+       ヘッダー（タイトル5回タップで公開モードでも編集タブ再表示）
+  ========================================================== -->
+  <header class="shrink-0 bg-gradient-to-r from-forest-900 via-forest-800 to-forest-700 text-white px-3.5 py-2.5 shadow-md z-30">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <div id="header-title-trigger" onclick="handleHeaderSecretTap()" class="min-w-0 cursor-pointer">
+        <div class="flex items-center gap-1.5">
+          <span class="text-lg shrink-0">🌿</span>
+          <h1 id="header-site-title" class="font-serif font-bold text-sm sm:text-base truncate tracking-wide">近大農学部 里山探索マップ</h1>
+          <span id="draft-header-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-forest-950 text-[9px] font-extrabold shrink-0">編集中</span>
+        </div>
+        <p id="header-site-subtitle" class="text-[10px] sm:text-xs text-forest-100/85 truncate">オープンワールド・QR開拓フィールドガイド</p>
+      </div>
+
+      <!-- 開拓率バッジ -->
+      <div class="shrink-0 flex items-center gap-2 bg-white/10 border border-white/15 rounded-2xl px-2.5 py-1.5 backdrop-blur-xs">
+        <div class="text-right leading-tight">
+          <div class="text-[9px] text-forest-100/80 font-semibold">開拓率</div>
+          <div id="header-progress-text" class="text-xs sm:text-sm font-extrabold text-amber-300">0%</div>
+        </div>
+        <div class="w-px h-6 bg-white/20"></div>
+        <div class="text-right leading-tight">
+          <div class="text-[9px] text-forest-100/80 font-semibold">発見</div>
+          <div id="header-count-text" class="text-xs sm:text-sm font-extrabold text-white">0/3</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       メインコンテンツ領域（3タブ切替）
+  ========================================================== -->
+  <main class="flex-1 relative overflow-hidden">
+
+    <!-- ==================== タブ1：探索マップ ==================== -->
+    <section id="tab-map" class="absolute inset-0 flex flex-col">
+      <!-- Leaflet 地図キャンバス -->
+      <div id="map" class="w-full h-full z-10"></div>
+
+      <!-- 座標ピックモード中バナー（編集タブから起動） -->
+      <div id="pick-coord-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[450] w-[92%] max-w-md bg-amber-500 text-forest-950 rounded-2xl px-4 py-3 shadow-xl border-2 border-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider">📍 座標選択モード</div>
+          <div id="pick-coord-label" class="text-xs sm:text-sm font-bold truncate">地図上の配置したい場所をタップしてください</div>
+        </div>
+        <button type="button" onclick="cancelCoordPick()" class="shrink-0 px-3 py-1.5 rounded-xl bg-forest-950 text-white text-xs font-bold">中止</button>
+      </div>
+
+      <!-- 左上コントロール：GPS現在地 & テスト移動モード -->
+      <div class="absolute top-3 left-3 z-[400] flex flex-col gap-2 max-w-[165px]">
+        <button id="btn-gps" type="button" onclick="toggleGpsTracking()" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/95 hover:bg-white text-slate-800 text-xs font-bold shadow-md border border-cream-border backdrop-blur-xs transition active:scale-95">
+          <span id="gps-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
+          <span id="gps-label" class="truncate">GPS現在地</span>
+        </button>
+
+        <button id="btn-sim" type="button" onclick="toggleSimMode()" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/95 hover:bg-white text-slate-800 text-xs font-bold shadow-md border border-cream-border backdrop-blur-xs transition active:scale-95">
+          <span id="sim-dot" class="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0"></span>
+          <span class="truncate">テスト移動</span>
+        </button>
+
+        <button type="button" onclick="resetMapView()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-600 text-[11px] font-bold shadow-sm border border-cream-border transition active:scale-95">
+          <span>🎯</span> 全体表示
+        </button>
+      </div>
+
+      <!-- 右上コントロール：イラスト地図 & 国土地理院マップ切替 -->
+      <div class="absolute top-3 right-3 z-[400] w-44 sm:w-52 bg-white/95 backdrop-blur-xs rounded-2xl p-2.5 shadow-md border border-cream-border space-y-2">
+        <!-- イラスト地図ON/OFF & 濃さ -->
+        <div class="flex items-center justify-between gap-1">
+          <label class="flex items-center gap-1.5 text-[11px] font-extrabold text-forest-900 cursor-pointer">
+            <input id="toggle-illust" type="checkbox" checked="" onchange="toggleIllustLayer(this.checked)" class="w-3.5 h-3.5 rounded accent-forest-700">
+            <span>🎨 イラスト地図</span>
+          </label>
+          <span id="illust-opacity-val" class="text-[10px] font-mono font-bold text-slate-500">92%</span>
+        </div>
+        <input id="slider-illust" type="range" min="0" max="100" value="92" oninput="updateIllustOpacity(this.value)" class="w-full h-1.5 bg-forest-100 rounded-lg appearance-none cursor-pointer accent-forest-700">
+
+        <!-- 国土地理院 ベース地図切替（淡色・地形・航空） -->
+        <div class="pt-1 border-t border-slate-200/80">
+          <div class="text-[9px] font-bold text-slate-400 mb-1">下の実地図（国土地理院）</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button type="button" data-base="pale" onclick="switchBaseMap('pale')" class="base-map-btn px-1.5 py-1 rounded-lg text-[10px] font-bold bg-forest-800 text-white transition">淡色</button>
+            <button type="button" data-base="std" onclick="switchBaseMap('std')" class="base-map-btn px-1.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">地形</button>
+            <button type="button" data-base="photo" onclick="switchBaseMap('photo')" class="base-map-btn px-1.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">航空</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- テスト移動モード案内チップ -->
+      <div id="sim-hint-chip" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-[400] bg-blue-600/95 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+        👆 地図をタップすると現在地が移動します
+      </div>
+
+      <!-- シークレット近接レーダー（60m以内で自動出現） -->
+      <div id="secret-radar-banner" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-[410] w-[92%] max-w-md bg-gradient-to-r from-slate-900 via-mystic-dark to-purple-900 text-white rounded-2xl px-4 py-3 shadow-2xl border border-amber-300/70 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-xl animate-pulse shrink-0">✨</span>
+          <div class="min-w-0">
+            <div class="text-[10px] font-extrabold text-amber-300 tracking-wider">SECRET RADAR 反応あり</div>
+            <div id="secret-radar-msg" class="text-xs font-bold text-purple-100 leading-snug">近くに地図にない気配を感じる…！周囲のQRコードを探してみよう</div>
+          </div>
+        </div>
+        <button type="button" onclick="openQrScanner()" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-forest-950 text-xs font-extrabold shadow-sm transition active:scale-95">
+          📷 読取
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== タブ2：探索図鑑 ==================== -->
+    <section id="tab-guide" class="hidden absolute inset-0 overflow-y-auto bg-cream">
+      <div class="max-w-3xl mx-auto p-4 pb-24 space-y-5">
+
+        <!-- 図鑑イントロ＆開拓プログレス -->
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-cream-border space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[10px] font-extrabold tracking-wide">FIELD GUIDE</span>
+              <h2 id="guide-title-text" class="font-serif text-lg sm:text-xl font-bold text-forest-950 mt-1">里山オープンワールド探索図鑑</h2>
+            </div>
+            <div class="text-right shrink-0">
+              <div id="guide-percent-big" class="font-serif text-2xl font-extrabold text-forest-700 leading-none">0%</div>
+              <div id="guide-count-sub" class="text-[10px] text-slate-500 mt-1">0 / 3 開拓</div>
+            </div>
+          </div>
+
+          <p id="guide-intro-text" class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line"></p>
+
+          <!-- 進捗バー -->
+          <div class="w-full h-2.5 bg-forest-100 rounded-full overflow-hidden">
+            <div id="guide-progress-bar" class="h-full bg-gradient-to-r from-forest-600 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- カテゴリ絞り込み -->
+        <div id="guide-category-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- 標準スポット一覧 -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold text-forest-900 tracking-wide">📍 探索スポット一覧</h3>
+            <span class="text-[10px] text-slate-500">現地QRコード読取で解放</span>
+          </div>
+          <div id="guide-standard-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- シークレットスポット一覧 -->
+        <div id="guide-secret-section" class="space-y-2.5 pt-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-extrabold text-mystic-dark tracking-wide">✨ シークレットスポット</h3>
+            <span id="guide-secret-count" class="text-[10px] font-bold text-mystic">0 / 1 発見</span>
+          </div>
+          <div id="guide-secret-list" class="grid grid-cols-1 gap-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== タブ3：編集・管理（パターンA） ==================== -->
+    <section id="tab-admin" class="hidden absolute inset-0 flex flex-col bg-cream">
+      <!-- サブタブナビ -->
+      <div class="shrink-0 bg-white border-b border-cream-border px-3 py-2">
+        <div class="max-w-3xl mx-auto grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-2xl border border-cream-border">
+          <button type="button" data-subtab="content" onclick="switchAdminSubtab('content')" class="admin-subtab-btn py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-forest-800 text-white shadow-xs transition">
+            ✏️ テキスト・スポット
+          </button>
+          <button type="button" data-subtab="export" onclick="switchAdminSubtab('export')" class="admin-subtab-btn py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold text-slate-600 hover:bg-white transition">
+            💾 保存・HTML書出
+          </button>
+          <button type="button" data-subtab="qr" onclick="switchAdminSubtab('qr')" class="admin-subtab-btn py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold text-slate-600 hover:bg-white transition">
+            📷 QR発行・テスト
+          </button>
+        </div>
+      </div>
+
+      <!-- サブタブ本体スクロール領域 -->
+      <div class="flex-1 overflow-y-auto">
+        <div class="max-w-3xl mx-auto p-4 pb-24 space-y-5">
+
+          <!-- ========== サブタブ1：テキスト・スポット編集 ========== -->
+          <div id="admin-sub-content" class="space-y-5">
+            <!-- サイト基本テキスト編集 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-cream-border space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h2 class="font-serif font-bold text-base text-forest-950">🏷️ サイト全体のテキスト編集</h2>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">即時プレビュー反映</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">サイトタイトル</label>
+                  <input id="ed-site-title" type="text" oninput="updateSiteField('title', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">サブタイトル</label>
+                  <input id="ed-site-subtitle" type="text" oninput="updateSiteField('subtitle', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">探索図鑑の見出し</label>
+                <input id="ed-guide-title" type="text" oninput="updateSiteField('guideTitle', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">探索図鑑の説明文</label>
+                <textarea id="ed-guide-intro" rows="2" oninput="updateSiteField('guideIntro', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">シークレット感知時のレーダーメッセージ</label>
+                <input id="ed-secret-msg" type="text" oninput="updateSiteField('secretRadarText', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">
+              </div>
+            </div>
+
+            <!-- スポット一覧編集 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-cream-border space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-serif font-bold text-base text-forest-950">📍 スポット・図鑑・写真動画の編集</h2>
+                  <p class="text-[11px] text-slate-500 mt-0.5">タップして開くと文章・座標・写真・動画を編集できます</p>
+                </div>
+                <button type="button" onclick="addNewSpot()" class="shrink-0 px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold shadow-xs transition active:scale-95">
+                  ＋ スポット追加
+                </button>
+              </div>
+
+              <div id="spot-editor-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- ========== サブタブ2：保存・HTML書出（パターンA） ========== -->
+          <div id="admin-sub-export" class="hidden space-y-5">
+            <!-- HTML書き出しメインカード -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-cream-border space-y-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">パターンA：サイト完結型</span>
+                  <h2 class="font-serif font-bold text-lg text-forest-950 mt-1">💾 更新版 index.html を書き出す</h2>
+                </div>
+                <span id="draft-status-pill" class="hidden px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">下書き保存中</span>
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed">
+                ここまでに編集したテキスト・スポット・写真・動画URLをすべて埋め込んだ、そのまま公開できる単一ファイル（<code class="px-1 py-0.5 rounded bg-slate-100 font-mono">index.html</code>）を生成してダウンロードします。ダウンロードしたファイルをGitHubにアップロードするだけで公開サイトが更新されます。
+              </p>
+
+              <!-- 公開モード設定 -->
+              <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-forest-50 border border-forest-100 cursor-pointer">
+                <input id="chk-export-public" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-forest-700">
+                <div class="text-xs leading-relaxed">
+                  <div class="font-extrabold text-forest-950">公開用モードで書き出す（一般参加者から「編集・管理」タブを隠す）</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5">
+                    チェックを入れて公開しても、管理者だけは<strong>画面左上のタイトルを5回連続タップ</strong>すればいつでも編集タブを再表示できます。
+                  </div>
+                </div>
+              </label>
+
+              <button type="button" onclick="downloadUpdatedHtml()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-forest-800 to-emerald-700 hover:from-forest-900 hover:to-emerald-800 text-white font-extrabold text-sm shadow-md transition active:scale-[0.99] flex items-center justify-center gap-2">
+                <span>📥</span>
+                <span>更新版 index.html をダウンロード</span>
+              </button>
+            </div>
+
+            <!-- 4人班での設定データ受け渡し（JSON） -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-cream-border space-y-3">
+              <h3 class="font-serif font-bold text-base text-forest-950">🤝 班員同士で編集データを受け渡す（JSON）</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                テキストやスポット設定だけを小さなJSONファイルとして書き出し、他のメンバーにLINEやGoogleドライブで送って読み込めます。
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button type="button" onclick="exportConfigJson()" class="py-2.5 px-4 rounded-xl bg-cream hover:bg-amber-50 text-forest-900 border border-cream-border text-xs font-bold transition">
+                  📤 設定JSONを保存
+                </button>
+                <label class="cursor-pointer py-2.5 px-4 rounded-xl bg-cream hover:bg-amber-50 text-forest-900 border border-cream-border text-xs font-bold text-center transition">
+                  📥 設定JSONを読み込む
+                  <input type="file" accept=".json,application/json" class="hidden" onchange="importConfigJson(event)">
+                </label>
+              </div>
+            </div>
+
+            <!-- 下書きリセット -->
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-cream-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-xs font-extrabold text-slate-800">編集中の下書きを元に戻す</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">このブラウザに保存された未書き出しの編集内容を破棄し、元の設定に戻します。</p>
+              </div>
+              <button id="btn-reset-draft" type="button" onclick="handleResetDraftClick()" class="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 text-xs font-bold transition">
+                下書きをリセット
+              </button>
+            </div>
+          </div>
+
+          <!-- ========== サブタブ3：QRコード発行・印刷・テスト ========== -->
+          <div id="admin-sub-qr" class="hidden space-y-5">
+            <!-- QR形式切替 & 一括印刷 -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-cream-border space-y-4">
+              <div>
+                <h2 class="font-serif font-bold text-base text-forest-950">📷 読み取り用QRコードの発行 ＆ 印刷</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">編集・追加したスポットに合わせてQRコードが自動生成されます。</p>
+              </div>
+
+              <!-- 2形式の切替 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" id="qr-mode-btn-id" onclick="setQrMode('id')" class="p-3 rounded-2xl border-2 text-left transition">
+                  <div class="text-xs font-extrabold">🏷️ スポットID形式（すぐテスト用）</div>
+                  <div class="text-[10px] opacity-80 mt-0.5">公開前の今すぐ、アプリ内「📷 QR読取」で読み取りテスト可能</div>
+                </button>
+                <button type="button" id="qr-mode-btn-url" onclick="setQrMode('url')" class="p-3 rounded-2xl border-2 text-left transition">
+                  <div class="text-xs font-extrabold">🌐 公開URL形式（本番おすすめ）</div>
+                  <div class="text-[10px] opacity-80 mt-0.5">GitHub Pages公開後、スマホ標準カメラでもそのまま開ける</div>
+                </button>
+              </div>
+
+              <!-- 公開URL入力欄 -->
+              <div id="qr-base-url-wrap" class="hidden bg-forest-50 p-3.5 rounded-2xl border border-forest-100 space-y-1.5">
+                <label class="block text-[11px] font-bold text-forest-900">公開サイトのURL（GitHub Pages 等）</label>
+                <input id="qr-base-url-input" type="url" placeholder="例: https://yourname.github.io/satoyama-map/" oninput="updateQrBaseUrl(this.value)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-forest-700">
+                <p class="text-[10px] text-slate-500">URLの末尾に <code class="font-mono">?spot=スポットID</code> が自動付与されます。</p>
+              </div>
+
+              <button type="button" onclick="openQrPrintModal()" class="w-full py-3 px-4 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white text-xs sm:text-sm font-extrabold shadow-sm transition active:scale-[0.99] flex items-center justify-center gap-2">
+                <span>🖨️</span>
+                <span>全スポットの現地設置用QRシートを印刷 / PDF保存</span>
+              </button>
+            </div>
+
+            <!-- 各スポットQRカード一覧 -->
+            <div id="qr-spot-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+
+            <!-- イラスト地図テスト差し替え & 探索記録リセット -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-cream-border space-y-4">
+              <h3 class="font-serif font-bold text-base text-forest-950">🛠️ 動作確認ツール</h3>
+
+              <!-- 自作イラスト地図差し替えテスト -->
+              <div class="p-3.5 rounded-2xl bg-cream border border-cream-border space-y-2">
+                <div class="text-xs font-bold text-forest-950">🗺️ オリジナルのイラスト地図画像で重ね合わせテスト</div>
+                <p class="text-[11px] text-slate-600">班で描いた地図（PNG/JPG）を選ぶと、今の狭域マップ範囲に仮重ねして確認できます。</p>
+                <div class="flex flex-wrap gap-2">
+                  <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold transition">
+                    📁 画像を選ぶ
+                    <input type="file" accept="image/*" class="hidden" onchange="handleCustomMapUpload(event)">
+                  </label>
+                  <button type="button" onclick="resetCustomMapImage()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition">
+                    標準イラストに戻す
+                  </button>
+                </div>
+              </div>
+
+              <!-- 探索記録リセット -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">探索・開拓の記録をリセット（0%に戻す）</div>
+                  <div class="text-[11px] text-slate-500">初回体験テストをやり直したいときに使います。</div>
+                </div>
+                <button id="btn-reset-progress" type="button" onclick="handleResetProgressClick()" class="shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 text-xs font-bold transition">
+                  開拓記録をリセット
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       下部ナビゲーションバー（中央に強調QR読取ボタン）
+  ========================================================== -->
+  <nav class="shrink-0 bg-white border-t border-cream-border px-2 py-1.5 z-30 shadow-[0_-4px_14px_rgba(0,0,0,0.05)]">
+    <div id="bottom-nav-grid" class="max-w-xl mx-auto grid grid-cols-4 items-end gap-1">
+      <button type="button" data-tab="map" onclick="switchTab('map')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-forest-800 bg-forest-50 font-extrabold transition">
+        <span class="text-lg leading-none">🗺️</span>
+        <span class="text-[10px] mt-1">マップ</span>
+      </button>
+
+      <button type="button" data-tab="guide" onclick="switchTab('guide')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 hover:bg-slate-50 font-bold transition">
+        <span class="text-lg leading-none">📖</span>
+        <span class="text-[10px] mt-1">探索図鑑</span>
+      </button>
+
+      <!-- 中央強調：QRスキャナー起動 -->
+      <button type="button" onclick="openQrScanner()" class="flex flex-col items-center justify-center -mt-4 py-2 px-1 rounded-2xl bg-gradient-to-br from-forest-700 to-emerald-600 hover:from-forest-800 hover:to-emerald-700 text-white font-extrabold shadow-lg border-2 border-white transition active:scale-95">
+        <span class="text-xl leading-none">📷</span>
+        <span class="text-[10px] mt-1 tracking-tight">QR読取</span>
+      </button>
+
+      <button id="nav-tab-admin" type="button" data-tab="admin" onclick="switchTab('admin')" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 hover:bg-slate-50 font-bold transition">
+        <span class="text-lg leading-none">✏️</span>
+        <span class="text-[10px] mt-1">編集・管理</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       スポット詳細ボトムシートモーダル
+  ========================================================== -->
+  <div id="spot-modal" class="hidden fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-[2px] p-0 sm:p-4" onclick="if(event.target===this) closeModal()">
+    <div class="w-full sm:max-w-lg max-h-[86dvh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5 sm:hidden shrink-0"></div>
+      <div id="spot-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       内蔵QRコードスキャナー・モーダル（カメラ＋ID手入力）
+  ========================================================== -->
+  <div id="qr-scanner-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/75 backdrop-blur-xs p-4" onclick="if(event.target===this) closeQrScanner()">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+      <div class="bg-forest-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">📷</span>
+          <h3 class="font-serif font-bold text-base">現地QRコードを読み取る</h3>
+        </div>
+        <button type="button" onclick="closeQrScanner()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+        <div id="qr-reader-box" class="w-full min-h-[220px] rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center text-slate-300 text-xs text-center p-4">
+          カメラを起動しています…
+        </div>
+
+        <div id="qr-scanner-status" class="text-[11px] text-center text-slate-500">
+          現地の案内板にあるQRコードを枠内に映してください
+        </div>
+
+        <!-- カメラが使えない環境向け・ID手入力フォールバック -->
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <label class="block text-[11px] font-bold text-slate-700">カメラが使えない場合：スポットID / URLを直接入力</label>
+          <div class="flex gap-2">
+            <input id="qr-manual-input" type="text" placeholder="例: spot_a / spot_secret" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-forest-700" onkeydown="if(event.key==='Enter') submitManualQrCode()">
+            <button type="button" onclick="submitManualQrCode()" class="shrink-0 px-4 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold transition">
+              解除
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       スポット発見お祝いオーバーレイ
+  ========================================================== -->
+  <div id="discover-overlay" class="hidden fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-5" onclick="if(event.target===this) closeDiscoverOverlay()">
+    <div id="discover-card" class="w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-2 space-y-4 animate-stamp-pop">
+      <div id="discover-badge" class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wider"></div>
+      <div id="discover-icon" class="w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl shadow-lg"></div>
+      <div>
+        <h3 id="discover-title" class="font-serif text-2xl font-extrabold"></h3>
+        <p id="discover-sub" class="text-xs mt-1.5 opacity-90"></p>
+      </div>
+      <button type="button" onclick="closeDiscoverOverlay(true)" class="w-full py-3 px-4 rounded-2xl bg-white text-forest-950 font-extrabold text-sm shadow-md hover:bg-amber-50 transition active:scale-95">
+        図鑑の詳細を見る →
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       QRコード拡大表示モーダル（別スマホ読み取りテスト用）
+  ========================================================== -->
+  <div id="qr-zoom-modal" class="hidden fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4" onclick="if(event.target===this) closeQrZoomModal()">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <span id="qr-zoom-tag" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-forest-100 text-forest-800"></span>
+        <button type="button" onclick="closeQrZoomModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-bold">✕</button>
+      </div>
+      <div>
+        <h3 id="qr-zoom-title" class="font-serif text-lg font-bold text-forest-950"></h3>
+        <p class="text-[11px] text-slate-500 mt-0.5">別のスマホでかざして読み取りテストができます</p>
+      </div>
+      <div id="qr-zoom-canvas-wrap" class="mx-auto w-60 h-60 p-3 bg-white rounded-2xl border-2 border-cream-border flex items-center justify-center shadow-inner"></div>
+      <div id="qr-zoom-payload" class="text-[10px] font-mono text-slate-500 break-all bg-slate-50 p-2 rounded-xl border border-slate-200"></div>
+      <button id="qr-zoom-download-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-xs font-bold transition">
+        🖼️ 現地設置用POP画像（PNG）を保存
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       全スポット一括印刷 / PDF保存モーダル
+  ========================================================== -->
+  <div id="qr-print-modal" class="hidden fixed inset-0 z-[78] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-6" onclick="if(event.target===this) closeQrPrintModal()">
+    <div id="qr-print-sheet-shell" class="w-full max-w-4xl max-h-[90dvh] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="no-print bg-forest-900 text-white px-5 py-3.5 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-serif font-bold text-base">🖨️ 現地設置用QRコードシート</h3>
+          <p class="text-[11px] text-forest-100/80">A4印刷または「PDFに保存」してラミネートすると現地POPとして使えます</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-forest-950 text-xs font-extrabold transition">
+            🖨️ 印刷 / PDF保存
+          </button>
+          <button type="button" onclick="closeQrPrintModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white text-sm font-bold">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100">
+        <div id="qr-print-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       写真拡大ライトボックス・モーダル
+  ========================================================== -->
+  <div id="photo-lightbox-modal" class="hidden fixed inset-0 z-[85] flex items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4" onclick="if(event.target===this) closePhotoLightbox()">
+    <div class="max-w-2xl w-full flex flex-col items-center gap-3">
+      <div class="w-full flex justify-end">
+        <button type="button" onclick="closePhotoLightbox()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-base font-bold flex items-center justify-center transition">✕</button>
+      </div>
+      <img id="photo-lightbox-img" src="" alt="拡大写真" class="max-h-[75vh] max-w-full rounded-2xl shadow-2xl object-contain bg-black/30">
+      <div id="photo-lightbox-caption" class="hidden text-xs sm:text-sm text-white/90 text-center bg-black/50 px-4 py-2 rounded-full max-w-full"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       トースト通知（alert / confirm 不使用）
+  ========================================================== -->
+  <div id="toast-box" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[110] opacity-0 -translate-y-2 transition-all duration-300">
+    <div id="toast-msg" class="px-4 py-2.5 rounded-2xl bg-slate-900/95 text-white text-xs font-bold shadow-xl border border-white/15 max-w-[88vw] text-center"></div>
+  </div>
+
+  <!-- =========================================================
+       メインスクリプト
+  ========================================================== -->
+  <script>
+    /* =========================================================
+       定数・狭域マップ座標（近大農学部キャンパス＆西側里山 約600m×500m）
+    ========================================================== */
+    const MAP_CENTER = [34.6709, 135.7318];
+    const INITIAL_ZOOM = 17.5; // 起動時の拡大率（大きいほど拡大：17.0〜19.0程度が目安）
+    const ILLUST_BOUNDS = [
+      [34.6682, 135.7278], // 南西
+      [34.6736, 135.7358]  // 北東
+    ];
+    const MAP_MAX_BOUNDS = [
+      [34.6668, 135.7260],
+      [34.6750, 135.7376]
+    ];
+    const SIM_START_POS = { lat: 34.6698, lng: 135.7339 }; // まほろば館付近
+    const SECRET_RADAR_RADIUS = 60; // 狭域スケール：60m以内でシークレット気配察知
+
+    const PROGRESS_STORAGE_KEY = 'kindai_satoyama_discovered_v2';
+    const DRAFT_STORAGE_KEY = 'kindai_satoyama_draft_v2';
+
+    const CATEGORY_COLORS = {
+      '自然・水辺': '#0284c7',
+      '森・広場': '#15803d',
+      '展望・尾根': '#d97706',
+      '歴史・文化': '#b45309',
+      '秘密の場所': '#7c3aed'
+    };
+
+    /* =========================================================
+       グローバル状態
+    ========================================================== */
+    let INITIAL_HTML_TEMPLATE = ''; // HTML書き出し用に初期化前の素のHTMLを保持
+    let embeddedConfig = null;
+    let appConfig = null;
+    let hasUnsavedDraft = false;
+
+    let discovered = {}; // { spotId: '2026/12/16 14:20' }
+    let activeTab = 'map';
+    let activeAdminSubtab = 'content';
+    let activeGuideCategory = 'すべて';
+    let activeModalSpotId = null;
+    let lastDiscoveredSpotId = null;
+
+    // 編集画面UI状態
+    let adminForceVisible = false;
+    let headerTapCount = 0;
+    let headerTapTimer = null;
+    let expandedEditorSpotId = null;
+    let pendingDeleteSpotId = null;
+    let pickCoordSpotId = null;
+    let pendingResetDraft = false;
+    let pendingResetProgress = false;
+
+    // QRコード設定
+    let qrMode = 'id'; // 'id' | 'url'
+    let qrScannerInstance = null;
+    let qrScanLock = false;
+
+    // Leaflet 関連
+    let map = null;
+    let baseLayers = {};
+    let currentBaseKey = 'pale';
+    let illustOverlay = null;
+    let defaultIllustUrl = '';
+    let customIllustUrl = null;
+    let spotLayerGroup = null;
+
+    // GPS・テスト移動
+    let gpsWatchId = null;
+    let isSimMode = false;
+    let userPos = null; // { lat, lng, accuracy }
+    let userMarker = null;
+    let userAccuracyCircle = null;
+    let toastTimer = null;
+
+    /* =========================================================
+       ユーティリティ
+    ========================================================== */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/`/g, '&#96;');
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function showToast(msg, duration = 2800) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-msg');
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', '-translate-y-2');
+      }, duration);
+    }
+
+    function formatNow() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function calcDistance(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = deg => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDistance(meters) {
+      if (meters < 1000) return `約 ${Math.round(meters)} m`;
+      return `約 ${(meters / 1000).toFixed(2)} km`;
+    }
+
+    function getSpotBadgeColor(spot) {
+      if (spot.isSecret) return '#7c3aed';
+      return CATEGORY_COLORS[spot.category] || '#1f533c';
+    }
+
+    /* =========================================================
+       設定読み込み・保存（埋め込みJSON + 下書きlocalStorage）
+    ========================================================== */
+    function normalizeConfig(cfg) {
+      const safe = deepClone(cfg || {});
+      safe.configVersion = Number(safe.configVersion) || 1;
+      safe.publicMode = Boolean(safe.publicMode);
+      safe.qrBaseUrl = String(safe.qrBaseUrl || '');
+      safe.site = Object.assign({
+        title: '近大農学部 里山探索マップ',
+        subtitle: 'オープンワールド・QR開拓フィールドガイド',
+        guideTitle: '里山オープンワールド探索図鑑',
+        guideIntro: '',
+        secretRadarText: '近くに地図にない気配を感じる…！周囲のQRコードを探してみよう'
+      }, safe.site || {});
+
+      safe.spots = Array.isArray(safe.spots) ? safe.spots.map((s, idx) => ({
+        id: String(s.id || `spot_${idx + 1}`),
+        name: String(s.name || '名称未設定'),
+        hintTitle: String(s.hintTitle || '未開拓エリア'),
+        hint: String(s.hint || ''),
+        desc: String(s.desc || ''),
+        category: String(s.category || '自然・水辺'),
+        icon: String(s.icon || '📍'),
+        lat: Number.isFinite(Number(s.lat)) ? Number(s.lat) : MAP_CENTER[0],
+        lng: Number.isFinite(Number(s.lng)) ? Number(s.lng) : MAP_CENTER[1],
+        isSecret: Boolean(s.isSecret),
+        radius: Number.isFinite(Number(s.radius)) ? Number(s.radius) : 35,
+        photos: Array.isArray(s.photos) ? s.photos : [],
+        videoUrl: String(s.videoUrl || ''),
+        videoCaption: String(s.videoCaption || '')
+      })) : [];
+      return safe;
+    }
+
+    function loadInitialData() {
+      try {
+        const raw = document.getElementById('app-config-data').textContent;
+        embeddedConfig = normalizeConfig(JSON.parse(raw));
+      } catch (e) {
+        console.error('Config parse error:', e);
+        embeddedConfig = normalizeConfig({});
+      }
+
+      appConfig = deepClone(embeddedConfig);
+      hasUnsavedDraft = false;
+
+      // 同じバージョンの下書きがあれば復元
+      try {
+        const draftRaw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (draftRaw) {
+          const parsed = JSON.parse(draftRaw);
+          if (parsed && parsed.baseVersion === embeddedConfig.configVersion && parsed.config) {
+            appConfig = normalizeConfig(parsed.config);
+            hasUnsavedDraft = true;
+          }
+        }
+      } catch (e) {
+        console.warn('Draft load skipped:', e);
+      }
+
+      // 探索進捗の復元
+      try {
+        const progRaw = localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (progRaw) discovered = JSON.parse(progRaw) || {};
+      } catch (e) {
+        discovered = {};
+      }
+
+      // 公開モードチェックボックスの初期値
+      const pubChk = document.getElementById('chk-export-public');
+      if (pubChk) pubChk.checked = Boolean(appConfig.publicMode);
+
+      // URL形式のベースURL初期値
+      const urlInput = document.getElementById('qr-base-url-input');
+      if (urlInput) {
+        const defaultUrl = appConfig.qrBaseUrl || (window.location.protocol.startsWith('http') ? window.location.origin + window.location.pathname : '');
+        urlInput.value = defaultUrl;
+      }
+    }
+
+    function saveDraftConfig() {
+      hasUnsavedDraft = true;
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({
+          baseVersion: embeddedConfig.configVersion,
+          savedAt: Date.now(),
+          config: appConfig
+        }));
+      } catch (e) {
+        showToast('ブラウザの保存容量が上限に近づいています。写真はURL指定や枚数調整をお試しください');
+      }
+      updateDraftBadges();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(discovered));
+      } catch (e) {
+        console.warn('Progress save failed:', e);
+      }
+    }
+
+    function updateDraftBadges() {
+      const hBadge = document.getElementById('draft-header-badge');
+      const sPill = document.getElementById('draft-status-pill');
+      if (hBadge) hBadge.classList.toggle('hidden', !hasUnsavedDraft);
+      if (sPill) sPill.classList.toggle('hidden', !hasUnsavedDraft);
+    }
+
+    function updateAdminVisibility() {
+      const showAdmin = !appConfig.publicMode || adminForceVisible;
+      const adminBtn = document.getElementById('nav-tab-admin');
+      const navGrid = document.getElementById('bottom-nav-grid');
+      if (adminBtn) adminBtn.classList.toggle('hidden', !showAdmin);
+      if (navGrid) {
+        navGrid.classList.toggle('grid-cols-4', showAdmin);
+        navGrid.classList.toggle('grid-cols-3', !showAdmin);
+      }
+      if (!showAdmin && activeTab === 'admin') {
+        switchTab('map');
+      }
+    }
+
+    function handleHeaderSecretTap() {
+      headerTapCount++;
+      clearTimeout(headerTapTimer);
+      headerTapTimer = setTimeout(() => { headerTapCount = 0; }, 1600);
+      if (headerTapCount >= 5) {
+        headerTapCount = 0;
+        adminForceVisible = !adminForceVisible;
+        updateAdminVisibility();
+        showToast(adminForceVisible ? '🔓 管理者用「編集・管理」タブを表示しました' : '🔒 管理者タブを通常の表示に戻しました');
+      }
+    }
+
+    /* =========================================================
+       専用・近大農学部＆里山（狭域）手描き風イラスト地図生成（SVG Blob URL）
+    ========================================================== */
+    function buildSatoyamaIllustBlobUrl() {
+      // 範囲: lat 34.6682..34.6736 (南北600m), lng 135.7278..135.7358 (東西730m)
+      // いただいたスクリーンショットの地形・校舎・ため池・ループ道路・小池・北小水路・第二阪奈道路を再現
+      const svg = `
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 820" width="1000" height="820">
+  <defs>
+    <linearGradient id="forestBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c9ebd4"/>
+      <stop offset="55%" stop-color="#d7f3df"/>
+      <stop offset="100%" stop-color="#c4e7cf"/>
+    </linearGradient>
+    <linearGradient id="pondGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="campusGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fbf7ee"/>
+      <stop offset="100%" stop-color="#f3ecdd"/>
+    </linearGradient>
+    <pattern id="treePattern" width="90" height="90" patternUnits="userSpaceOnUse">
+      <circle cx="24" cy="28" r="14" fill="#9fd7b2" opacity="0.45"/>
+      <circle cx="34" cy="22" r="11" fill="#88cb9f" opacity="0.4"/>
+      <circle cx="70" cy="64" r="13" fill="#a7dcb9" opacity="0.42"/>
+      <circle cx="62" cy="70" r="10" fill="#88cb9f" opacity="0.35"/>
+    </pattern>
+  </defs>
+
+  <!-- 里山グリーン下地 -->
+  <rect width="1000" height="820" fill="url(#forestBg)"/>
+  <rect width="1000" height="820" fill="url(#treePattern)"/>
+
+  <!-- ゆるやかな等高線（里山の起伏） -->
+  <g fill="none" stroke="#8fc7a2" stroke-width="2" stroke-dasharray="8 8" opacity="0.55">
+    <path d="M -20 190 Q 150 220 220 380 T 170 690 T 330 840"/>
+    <path d="M 40 -10 Q 190 120 150 310 T 90 610 T 210 830"/>
+    <path d="M 300 480 Q 380 560 440 690 T 520 840"/>
+  </g>
+
+  <!-- キャンパス敷地（東側の明るいエリア） -->
+  <path d="M 555 215
+           Q 640 165 730 115
+           L 1000 115
+           L 1000 715
+           Q 860 765 745 775
+           Q 680 765 655 685
+           Q 600 570 505 465
+           Q 455 395 470 315
+           Q 485 245 555 215 Z"
+        fill="url(#campusGrad)" stroke="#dfd5c3" stroke-width="4"/>
+
+  <!-- 北側の小水路（沢） -->
+  <path d="M 678 -5 L 664 68 L 632 108 L 620 148" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <path d="M 678 -5 L 664 68 L 632 108 L 620 148" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- ため池を囲む周回ループ道路 -->
+  <path d="M 565 232
+           Q 480 185 408 106
+           Q 392 94 374 106
+           Q 310 155 274 236
+           Q 262 285 280 344
+           Q 308 408 386 418
+           Q 458 418 506 368
+           L 562 320"
+        fill="none" stroke="#cbd5e1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 565 232
+           Q 480 185 408 106
+           Q 392 94 374 106
+           Q 310 155 274 236
+           Q 262 285 280 344
+           Q 308 408 386 418
+           Q 458 418 506 368
+           L 562 320"
+        fill="none" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- 大きなため池 -->
+  <path d="M 365 206
+           Q 425 250 486 284
+           Q 452 320 412 332
+           Q 375 338 364 300
+           Q 348 258 345 232 Z"
+        fill="url(#pondGrad)" stroke="#0284c7" stroke-width="3"/>
+  <path d="M 380 245 Q 406 254 430 274" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- 南側の小池 -->
+  <ellipse cx="478" cy="532" rx="14" ry="10" transform="rotate(-32 478 532)" fill="url(#pondGrad)" stroke="#0284c7" stroke-width="2.5"/>
+
+  <!-- キャンパス内道路網 -->
+  <g fill="none" stroke="#cbd5e1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 565 232 Q 625 250 715 248 L 1005 248"/>
+    <path d="M 565 232 L 565 512 L 725 512 L 725 660 L 755 688 L 935 688 L 1005 665"/>
+    <path d="M 920 688 L 755 752 L 748 776 L 772 825"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 565 232 Q 625 250 715 248 L 1005 248"/>
+    <path d="M 565 232 L 565 512 L 725 512 L 725 660 L 755 688 L 935 688 L 1005 665"/>
+    <path d="M 920 688 L 755 752 L 748 776 L 772 825"/>
+  </g>
+
+  <!-- 駐車場エリア（北東） -->
+  <rect x="795" y="155" width="195" height="68" rx="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2.5"/>
+  <circle cx="952" cy="176" r="16" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+  <text x="952" y="182" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="800" fill="#ffffff">P</text>
+
+  <!-- 農学部 校舎群 -->
+  <g fill="#f6ebd3" stroke="#d4c098" stroke-width="3" stroke-linejoin="round">
+    <!-- 中央研究棟 -->
+    <rect x="582" y="310" width="175" height="106" rx="8"/>
+    <rect x="772" y="310" width="185" height="106" rx="8"/>
+    <rect x="748" y="346" width="32" height="32" rx="4"/>
+    <!-- 西館・実験棟 -->
+    <rect x="514" y="352" width="44" height="86" rx="6"/>
+    <rect x="582" y="454" width="66" height="46" rx="6"/>
+    <rect x="734" y="456" width="42" height="145" rx="6" fill="#e5e7eb" stroke="#cbd5e1"/>
+    <!-- まほろば館 -->
+    <path d="M 782 536 L 906 536 L 906 588 L 930 588 L 930 524 L 952 524 L 952 642 L 748 642 L 748 594 L 782 594 Z"/>
+  </g>
+
+  <!-- 第二阪奈道路（南東） -->
+  <path d="M 710 830 L 1015 722" fill="none" stroke="#475569" stroke-width="30"/>
+  <path d="M 710 830 L 1015 722" fill="none" stroke="#64748b" stroke-width="22"/>
+  <path d="M 710 830 L 1015 722" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-dasharray="14 10"/>
+
+  <!-- 木のイラスト（装飾アクセント） -->
+  <g opacity="0.88">
+    <g transform="translate(175,260)"><circle cx="0" cy="0" r="22" fill="#5fb37d"/><circle cx="14" cy="8" r="16" fill="#4aa069"/><circle cx="-12" cy="10" r="14" fill="#77c794"/></g>
+    <g transform="translate(150,515)"><circle cx="0" cy="0" r="24" fill="#5fb37d"/><circle cx="16" cy="9" r="18" fill="#4aa069"/><circle cx="-14" cy="10" r="15" fill="#77c794"/></g>
+    <g transform="translate(295,620)"><circle cx="0" cy="0" r="20" fill="#5fb37d"/><circle cx="12" cy="8" r="15" fill="#4aa069"/></g>
+    <g transform="translate(525,115)"><circle cx="0" cy="0" r="19" fill="#5fb37d"/><circle cx="14" cy="6" r="14" fill="#4aa069"/></g>
+    <g transform="translate(230,110)"><circle cx="0" cy="0" r="21" fill="#5fb37d"/><circle cx="-12" cy="8" r="15" fill="#77c794"/></g>
+  </g>
+
+  <!-- 手描き風エリアラベル -->
+  <g font-family="Noto Sans JP, sans-serif" font-weight="800" text-anchor="middle">
+    <text x="178" y="385" font-size="22" fill="#1b4332" opacity="0.72" letter-spacing="4">近大・里山エリア</text>
+    <text x="415" y="286" font-size="16" fill="#0c4a6e">大きなため池</text>
+    <text x="480" y="566" font-size="13" fill="#0369a1">南の小池</text>
+    <text x="642" y="170" font-size="13" fill="#0369a1">北の小水路</text>
+    <text x="772" y="368" font-size="17" fill="#785e38">農学部 校舎群</text>
+    <text x="842" y="612" font-size="18" fill="#5c4423">まほろば館</text>
+    <text x="895" y="788" font-size="13" fill="#334155" transform="rotate(-19 895 788)">第二阪奈道路</text>
+  </g>
+
+  <!-- 方位記号（コンパス） -->
+  <g transform="translate(86, 735)">
+    <circle cx="0" cy="0" r="32" fill="#ffffff" fill-opacity="0.82" stroke="#1f533c" stroke-width="2.5"/>
+    <polygon points="0,-22 7,2 0,-3 -7,2" fill="#dc2626"/>
+    <polygon points="0,22 7,2 0,7 -7,2" fill="#334155"/>
+    <text x="0" y="-25" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="800" fill="#1f533c">N</text>
+  </g>
+</svg>`;
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      return URL.createObjectURL(blob);
+    }
+
+    /* =========================================================
+       Leaflet 地図初期化（国土地理院3種 + イラスト地図オーバーレイ）
+    ========================================================== */
+    function initMap() {
+      map = L.map('map', {
+        center: MAP_CENTER,
+        zoom: INITIAL_ZOOM,
+        zoomSnap: 0.5,
+        zoomDelta: 0.5,
+        minZoom: 15,
+        maxZoom: 20,
+        maxBounds: MAP_MAX_BOUNDS,
+        maxBoundsViscosity: 0.85,
+        zoomControl: false
+      });
+
+      // ズームボタンを右下に配置
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+      // 国土地理院タイル3種類（淡色・地形・航空）
+      baseLayers = {
+        pale: L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+          maxZoom: 20,
+          maxNativeZoom: 18,
+          attribution: '地理院タイル（淡色地図）'
+        }),
+        std: L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', {
+          maxZoom: 20,
+          maxNativeZoom: 18,
+          attribution: '地理院タイル（標準地形図）'
+        }),
+        photo: L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', {
+          maxZoom: 20,
+          maxNativeZoom: 18,
+          attribution: '地理院タイル（航空写真）'
+        })
+      };
+
+      baseLayers.pale.addTo(map);
+
+      // 専用イラスト地図を実座標へ重ね合わせ
+      defaultIllustUrl = buildSatoyamaIllustBlobUrl();
+      illustOverlay = L.imageOverlay(defaultIllustUrl, ILLUST_BOUNDS, {
+        opacity: 0.92,
+        interactive: false
+      }).addTo(map);
+
+      spotLayerGroup = L.layerGroup().addTo(map);
+
+      // 地図タップイベント（座標選択モード または テスト移動モード）
+      map.on('click', (e) => {
+        const { lat, lng } = e.latlng;
+        if (pickCoordSpotId) {
+          applyPickedCoord(lat, lng);
+          return;
+        }
+        if (isSimMode) {
+          updateUserPosition(lat, lng, 12);
+          showToast(`仮想現在地を移動しました (${lat.toFixed(5)}, ${lng.toFixed(5)})`, 1800);
+        }
+      });
+
+      // 起動時は指定した拡大率（INITIAL_ZOOM）で表示
+      map.setView(MAP_CENTER, INITIAL_ZOOM);
+    }
+
+    function switchBaseMap(key) {
+      if (!baseLayers[key] || key === currentBaseKey) return;
+      map.removeLayer(baseLayers[currentBaseKey]);
+      baseLayers[key].addTo(map);
+      currentBaseKey = key;
+
+      document.querySelectorAll('.base-map-btn').forEach(btn => {
+        const isActive = btn.dataset.base === key;
+        btn.className = isActive
+          ? 'base-map-btn px-1.5 py-1 rounded-lg text-[10px] font-bold bg-forest-800 text-white transition'
+          : 'base-map-btn px-1.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+    }
+
+    function toggleIllustLayer(visible) {
+      if (!illustOverlay) return;
+      if (visible) {
+        if (!map.hasLayer(illustOverlay)) illustOverlay.addTo(map);
+      } else {
+        if (map.hasLayer(illustOverlay)) map.removeLayer(illustOverlay);
+      }
+    }
+
+    function updateIllustOpacity(val) {
+      const num = Number(val);
+      document.getElementById('illust-opacity-val').textContent = `${num}%`;
+      if (illustOverlay) illustOverlay.setOpacity(num / 100);
+    }
+
+    function resetMapView() {
+      if (map) map.fitBounds(ILLUST_BOUNDS, { padding: [10, 10] });
+    }
+
+    function handleCustomMapUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (customIllustUrl) URL.revokeObjectURL(customIllustUrl);
+      customIllustUrl = URL.createObjectURL(file);
+      if (illustOverlay) illustOverlay.setUrl(customIllustUrl);
+      document.getElementById('toggle-illust').checked = true;
+      toggleIllustLayer(true);
+      event.target.value = '';
+      showToast('🗺️ イラスト地図を仮差し替えしました（マップで確認できます）');
+    }
+
+    function resetCustomMapImage() {
+      if (customIllustUrl) {
+        URL.revokeObjectURL(customIllustUrl);
+        customIllustUrl = null;
+      }
+      if (illustOverlay) illustOverlay.setUrl(defaultIllustUrl);
+      showToast('標準の里山イラスト地図に戻しました');
+    }
+
+    /* =========================================================
+       GPS現在地・テスト移動モード・シークレット近接レーダー
+    ========================================================== */
+    function toggleGpsTracking() {
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        document.getElementById('gps-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+        document.getElementById('gps-label').textContent = 'GPS現在地';
+        showToast('GPS追跡を停止しました');
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        showToast('この端末・ブラウザではGPSが利用できません');
+        return;
+      }
+
+      // テスト移動モード中なら解除
+      if (isSimMode) toggleSimMode(false);
+
+      document.getElementById('gps-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+      document.getElementById('gps-label').textContent = '測位中...';
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          document.getElementById('gps-dot').className = 'w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0';
+          document.getElementById('gps-label').textContent = 'GPS測位中';
+          updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 20);
+        },
+        (err) => {
+          console.warn('GPS error:', err);
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+          document.getElementById('gps-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+          document.getElementById('gps-label').textContent = 'GPS現在地';
+          showToast('位置情報を取得できませんでした。「テスト移動」で動作確認できます');
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 12000 }
+      );
+    }
+
+    function toggleSimMode(forceState) {
+      const next = typeof forceState === 'boolean' ? forceState : !isSimMode;
+      isSimMode = next;
+
+      if (isSimMode && gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+        document.getElementById('gps-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+        document.getElementById('gps-label').textContent = 'GPS現在地';
+      }
+
+      document.getElementById('sim-dot').className = isSimMode
+        ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0'
+        : 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+      document.getElementById('sim-hint-chip').classList.toggle('hidden', !isSimMode);
+
+      if (isSimMode) {
+        if (!userPos) {
+          updateUserPosition(SIM_START_POS.lat, SIM_START_POS.lng, 12);
+          map.panTo([SIM_START_POS.lat, SIM_START_POS.lng]);
+        }
+        showToast('テスト移動モードON：地図をタップして歩き回れます');
+      } else {
+        showToast('テスト移動モードをOFFにしました');
+      }
+    }
+
+    function updateUserPosition(lat, lng, accuracy = 15) {
+      userPos = { lat, lng, accuracy };
+
+      if (!userMarker) {
+        const icon = L.divIcon({
+          className: '',
+          html: '<div class="user-pulse-wrap"><div class="user-pulse-ring"></div><div class="user-pulse-dot"></div></div>',
+          iconSize: [24, 24],
+          iconAnchor: [12, 12]
+        });
+        userMarker = L.marker([lat, lng], { icon, zIndexOffset: 900 }).addTo(map);
+        userAccuracyCircle = L.circle([lat, lng], {
+          radius: Math.min(accuracy, 45),
+          color: '#2563eb',
+          fillColor: '#3b82f6',
+          fillOpacity: 0.12,
+          weight: 1
+        }).addTo(map);
+      } else {
+        userMarker.setLatLng([lat, lng]);
+        userAccuracyCircle.setLatLng([lat, lng]);
+        userAccuracyCircle.setRadius(Math.min(accuracy, 45));
+      }
+
+      checkSecretProximityRadar();
+    }
+
+    function checkSecretProximityRadar() {
+      const banner = document.getElementById('secret-radar-banner');
+      if (!banner) return;
+      if (!userPos) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const hiddenSecrets = appConfig.spots.filter(s => s.isSecret && !discovered[s.id]);
+      let detected = false;
+      for (const sec of hiddenSecrets) {
+        const d = calcDistance(userPos.lat, userPos.lng, sec.lat, sec.lng);
+        if (d <= SECRET_RADAR_RADIUS) {
+          detected = true;
+          break;
+        }
+      }
+
+      document.getElementById('secret-radar-msg').textContent =
+        appConfig.site.secretRadarText || '近くに地図にない気配を感じる…！周囲のQRコードを探してみよう';
+      banner.classList.toggle('hidden', !detected);
+    }
+
+    function warpNearSpot(spotId) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      switchTab('map');
+      if (!isSimMode) toggleSimMode(true);
+      // スポットから約17m南へワープ
+      const wLat = spot.lat - 0.00015;
+      const wLng = spot.lng;
+      updateUserPosition(wLat, wLng, 10);
+      map.setView([spot.lat, spot.lng], 18);
+      showToast(`📍「${spot.name}」の約17m手前へワープしました`);
+    }
+
+    /* =========================================================
+       写真・動画メディア用ヘルパー（自動圧縮・動画URL解析・拡大表示）
+    ========================================================== */
+    function getSpotPhotos(spot) {
+      if (!spot || !Array.isArray(spot.photos)) return [];
+      return spot.photos.map(item => {
+        if (typeof item === 'string') return { url: item, caption: '' };
+        return { url: item?.url || '', caption: item?.caption || '' };
+      }).filter(item => item.url);
+    }
+
+    function parseVideoSource(rawUrl) {
+      const url = (rawUrl || '').trim();
+      if (!url) return null;
+
+      // YouTube（通常・短縮・Shorts・埋め込み）
+      const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      if (ytMatch) {
+        return {
+          type: 'youtube',
+          embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}?rel=0`,
+          label: 'YouTube動画'
+        };
+      }
+
+      // Googleドライブ共有リンク
+      const gdMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (gdMatch) {
+        return {
+          type: 'iframe',
+          embedUrl: `https://drive.google.com/file/d/${gdMatch[1]}/preview`,
+          label: 'Googleドライブ動画'
+        };
+      }
+
+      // 直接の動画ファイル
+      if (/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url) || url.startsWith('blob:')) {
+        return {
+          type: 'video',
+          src: url,
+          label: '動画ファイル'
+        };
+      }
+
+      return {
+        type: 'link',
+        url,
+        label: '外部動画リンク'
+      };
+    }
+
+    function buildVideoPlayerHtml(rawUrl, caption = '') {
+      const parsed = parseVideoSource(rawUrl);
+      if (!parsed) return '';
+
+      let playerInner = '';
+      if (parsed.type === 'youtube' || parsed.type === 'iframe') {
+        playerInner = `
+          <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-sm border border-slate-200">
+            <iframe src="${escapeAttr(parsed.embedUrl)}" class="absolute inset-0 w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          </div>
+        `;
+      } else if (parsed.type === 'video') {
+        playerInner = `
+          <video controls playsinline preload="metadata" class="w-full rounded-2xl bg-slate-900 shadow-sm border border-slate-200 max-h-72">
+            <source src="${escapeAttr(parsed.src)}">
+            お使いのブラウザではこの動画を再生できません。
+          </video>
+        `;
+      } else {
+        playerInner = `
+          <a href="${escapeAttr(parsed.url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            <span>🎬 外部リンクで動画を再生する</span>
+            <span>↗</span>
+          </a>
+        `;
+      }
+
+      return `
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-forest-900">🎬 現地動画</span>
+            <span class="text-[10px] font-bold text-slate-400">${escapeHtml(parsed.label)}</span>
+          </div>
+          ${playerInner}
+          ${caption ? `<p class="text-[11px] text-slate-500 px-1">${escapeHtml(caption)}</p>` : ''}
+        </div>
+      `;
+    }
+
+    function openPhotoLightbox(url, caption = '') {
+      const img = document.getElementById('photo-lightbox-img');
+      const cap = document.getElementById('photo-lightbox-caption');
+      img.src = url;
+      if (caption) {
+        cap.textContent = caption;
+        cap.classList.remove('hidden');
+      } else {
+        cap.textContent = '';
+        cap.classList.add('hidden');
+      }
+      document.getElementById('photo-lightbox-modal').classList.remove('hidden');
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById('photo-lightbox-modal').classList.add('hidden');
+      document.getElementById('photo-lightbox-img').src = '';
+    }
+
+    function compressImageFileToDataUrl(file, maxWidth = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('画像の読み込みに失敗しました'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('画像として解釈できませんでした'));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* =========================================================
+       スポット発見（QRコード専用アンロック）
+    ========================================================== */
+    function extractSpotIdFromQr(rawText) {
+      const text = (rawText || '').trim();
+      if (!text) return null;
+
+      // そのままスポットIDに一致
+      const direct = appConfig.spots.find(s => s.id === text);
+      if (direct) return direct.id;
+
+      // URL形式（?spot=xxx）から抽出
+      try {
+        const url = new URL(text);
+        const param = url.searchParams.get('spot');
+        if (param && appConfig.spots.some(s => s.id === param)) return param;
+      } catch (e) {
+        // URLでない場合もクエリ断片をチェック
+        const m = text.match(/[?&]spot=([a-zA-Z0-9_-]+)/);
+        if (m && appConfig.spots.some(s => s.id === m[1])) return m[1];
+      }
+      return null;
+    }
+
+    function discoverSpotByQr(spotId) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) {
+        showToast('無効なQRコードです（スポットが見つかりません）');
+        return;
+      }
+
+      const already = Boolean(discovered[spot.id]);
+      if (!already) {
+        discovered[spot.id] = formatNow();
+        saveProgress();
+        renderAll();
+        showDiscoverOverlay(spot);
+      } else {
+        showToast(`「${spot.name}」はすでに開拓済みです！図鑑を開きます`);
+        openSpotModal(spot.id);
+      }
+    }
+
+    function showDiscoverOverlay(spot) {
+      lastDiscoveredSpotId = spot.id;
+      const isSecret = spot.isSecret;
+      const card = document.getElementById('discover-card');
+      const badge = document.getElementById('discover-badge');
+      const iconEl = document.getElementById('discover-icon');
+      const titleEl = document.getElementById('discover-title');
+      const subEl = document.getElementById('discover-sub');
+
+      if (isSecret) {
+        card.className = 'w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-2 border-amber-300 bg-gradient-to-br from-slate-900 via-mystic-dark to-purple-800 text-white space-y-4 animate-stamp-pop';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wider bg-amber-300 text-mystic-dark';
+        badge.textContent = '★ SECRET DISCOVERED!';
+        iconEl.className = 'w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl shadow-lg bg-amber-300/20 border-2 border-amber-300';
+      } else {
+        card.className = 'w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-2 border-emerald-300 bg-gradient-to-br from-forest-900 via-forest-800 to-emerald-700 text-white space-y-4 animate-stamp-pop';
+        badge.className = 'inline-block px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wider bg-emerald-300 text-forest-950';
+        badge.textContent = '🌿 AREA UNLOCKED!';
+        iconEl.className = 'w-20 h-20 mx-auto rounded-3xl flex items-center justify-center text-4xl shadow-lg bg-white/15 border-2 border-white/30';
+      }
+
+      iconEl.textContent = spot.icon || '📍';
+      titleEl.textContent = spot.name;
+      subEl.textContent = isSecret
+        ? '地図に載っていない秘密のスポットを新たに記録しました！'
+        : '現地QRコードを確認しました。図鑑とマップが解放されます！';
+
+      document.getElementById('discover-overlay').classList.remove('hidden');
+      launchConfetti(isSecret ? ['#fde047', '#c084fc', '#f472b6', '#ffffff'] : ['#34d399', '#fde047', '#38bdf8', '#ffffff']);
+    }
+
+    function closeDiscoverOverlay(openDetail = false) {
+      document.getElementById('discover-overlay').classList.add('hidden');
+      if (openDetail && lastDiscoveredSpotId) {
+        const spot = appConfig.spots.find(s => s.id === lastDiscoveredSpotId);
+        if (spot && map) {
+          switchTab('map');
+          map.panTo([spot.lat, spot.lng]);
+        }
+        openSpotModal(lastDiscoveredSpotId);
+      }
+    }
+
+    function launchConfetti(colors) {
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = `${Math.random() * 100}vw`;
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.animationDelay = `${Math.random() * 0.4}s`;
+        el.style.animationDuration = `${1.8 + Math.random() * 1.2}s`;
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 3400);
+      }
+    }
+
+    /* =========================================================
+       内蔵QRコードスキャナー（html5-qrcode + 手入力）
+    ========================================================== */
+    function openQrScanner() {
+      closeModal();
+      document.getElementById('qr-scanner-modal').classList.remove('hidden');
+      document.getElementById('qr-manual-input').value = '';
+      qrScanLock = false;
+
+      const readerBox = document.getElementById('qr-reader-box');
+      const statusEl = document.getElementById('qr-scanner-status');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        readerBox.innerHTML = '<div class="text-amber-300 text-xs leading-relaxed">QRスキャナーライブラリを読み込めませんでした。<br>下の入力欄からスポットID（例: spot_a）を入力してください。</div>';
+        return;
+      }
+
+      readerBox.innerHTML = '';
+      statusEl.textContent = 'カメラを起動しています…';
+
+      try {
+        qrScannerInstance = new Html5Qrcode('qr-reader-box');
+        qrScannerInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 210, height: 210 } },
+          (decodedText) => {
+            if (qrScanLock) return;
+            const spotId = extractSpotIdFromQr(decodedText);
+            if (spotId) {
+              qrScanLock = true;
+              closeQrScanner();
+              discoverSpotByQr(spotId);
+            } else {
+              statusEl.textContent = 'この探索マップのQRコードではありません';
+            }
+          },
+          () => {}
+        ).then(() => {
+          statusEl.textContent = '現地の案内板にあるQRコードを枠内に映してください';
+        }).catch(() => {
+          readerBox.innerHTML = '<div class="text-slate-300 text-xs leading-relaxed p-3">📷 カメラへのアクセスが許可されていないか、PCプレビュー環境のため起動できません。<br><span class="text-amber-300 font-bold">下の入力欄（例: spot_a）</span>または「編集・管理 → QR発行・テスト」から動作確認できます。</div>';
+          statusEl.textContent = 'カメラ待機なし（手入力でテスト可能）';
+        });
+      } catch (e) {
+        readerBox.innerHTML = '<div class="text-slate-300 text-xs p-3">カメラを起動できませんでした。下の入力欄をご利用ください。</div>';
+      }
+    }
+
+    function closeQrScanner() {
+      document.getElementById('qr-scanner-modal').classList.add('hidden');
+      if (qrScannerInstance) {
+        const inst = qrScannerInstance;
+        qrScannerInstance = null;
+        try {
+          inst.stop().then(() => inst.clear()).catch(() => {});
+        } catch (e) {}
+      }
+    }
+
+    function submitManualQrCode() {
+      const val = document.getElementById('qr-manual-input').value;
+      const spotId = extractSpotIdFromQr(val);
+      if (!spotId) {
+        showToast('一致するスポットIDが見つかりません（例: spot_a, spot_b, spot_c, spot_secret）');
+        return;
+      }
+      closeQrScanner();
+      discoverSpotByQr(spotId);
+    }
+
+    /* =========================================================
+       スポット詳細ボトムシートモーダル（写真・動画対応）
+    ========================================================== */
+    function openSpotModal(spotId) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+
+      activeModalSpotId = spotId;
+      const dateStr = discovered[spot.id];
+      const isDone = Boolean(dateStr);
+      const isSecret = spot.isSecret;
+      const dist = userPos ? calcDistance(userPos.lat, userPos.lng, spot.lat, spot.lng) : null;
+      const gmapUrl = `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`;
+      const photos = getSpotPhotos(spot);
+      const hasVideo = Boolean((spot.videoUrl || '').trim());
+
+      const body = document.getElementById('spot-modal-body');
+
+      if (!isDone) {
+        const mediaTeaserParts = [];
+        if (photos.length > 0) mediaTeaserParts.push(`📸 写真${photos.length}枚`);
+        if (hasVideo) mediaTeaserParts.push('🎬 動画あり');
+
+        body.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200">
+                ？ 未開拓エリア（QR読取で解放）
+              </span>
+              <h3 class="font-serif text-xl font-bold text-slate-900 mt-1.5">${escapeHtml(spot.hintTitle || '？？？')}</h3>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0">✕</button>
+          </div>
+
+          <div class="bg-slate-900 text-slate-100 rounded-2xl p-4 space-y-1.5">
+            <div class="text-[11px] font-bold text-amber-300">📜 エリアのヒント</div>
+            <p class="text-sm leading-relaxed text-slate-200 whitespace-pre-line">${escapeHtml(spot.hint)}</p>
+            ${mediaTeaserParts.length > 0 ? `
+              <div class="pt-2 mt-2 border-t border-white/10 text-[11px] font-bold text-emerald-300">
+                🎁 解放すると見られる資料：${mediaTeaserParts.join(' ・ ')}
+              </div>
+            ` : ''}
+          </div>
+
+          ${dist !== null ? `
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+              <span class="text-slate-500">現在地からの目安距離</span>
+              <strong class="text-forest-800">${formatDistance(dist)}</strong>
+            </div>
+          ` : ''}
+
+          <div class="space-y-2 pt-1">
+            <button type="button" onclick="openQrScanner()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-forest-800 to-emerald-700 hover:from-forest-900 hover:to-emerald-800 text-white font-bold text-sm shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
+              <span>📷</span>
+              <span>QRスキャナーを開く</span>
+            </button>
+
+            <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 rounded-2xl bg-cream hover:bg-amber-50 text-forest-900 border border-cream-border font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <span>🧭</span> Googleマップでルート案内
+            </a>
+          </div>
+        `;
+      } else {
+        const photoGalleryHtml = photos.length > 0 ? `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-forest-900">📸 現地写真（${photos.length}枚）</span>
+              <span class="text-[10px] text-slate-400">タップで拡大</span>
+            </div>
+            <div class="${photos.length === 1 ? 'grid grid-cols-1' : 'flex gap-2.5 overflow-x-auto pb-1 snap-x'}">
+              ${photos.map((photo, idx) => `
+                <button type="button" onclick="openSpotPhotoByIndex('${escapeAttr(spot.id)}', ${idx})" class="${photos.length === 1 ? 'w-full' : 'shrink-0 w-56 snap-center'} group text-left rounded-2xl overflow-hidden border border-cream-border bg-slate-100 shadow-xs focus:outline-none">
+                  <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-200">
+                    <img src="${escapeAttr(photo.url)}" alt="${escapeAttr(photo.caption || spot.name)}" onerror="this.src='https://placehold.co/600x375/e4f0eb/173d2f?text=Image+Not+Found'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                  </div>
+                  ${photo.caption ? `<div class="px-2.5 py-1.5 text-[11px] text-slate-600 bg-white truncate">${escapeHtml(photo.caption)}</div>` : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        const videoHtml = hasVideo ? buildVideoPlayerHtml(spot.videoUrl, spot.videoCaption || '') : '';
+
+        body.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-sm text-white" style="background: ${getSpotBadgeColor(spot)};">
+                ${escapeHtml(spot.icon || '📍')}
+              </div>
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  isSecret ? 'bg-mystic-light text-mystic-dark' : 'bg-forest-100 text-forest-800'
+                }">
+                  ${isSecret ? '★ シークレット発見済み' : escapeHtml(spot.category)}
+                </span>
+                <h3 class="font-serif text-xl font-bold text-slate-900 mt-1">${escapeHtml(spot.name)}</h3>
+              </div>
+            </div>
+            <button type="button" onclick="closeModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0">✕</button>
+          </div>
+
+          ${photoGalleryHtml}
+
+          <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(spot.desc)}</p>
+
+          ${videoHtml}
+
+          ${dist !== null ? `
+            <div class="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+              <span class="text-slate-500">現在地からの目安距離</span>
+              <strong class="text-forest-800">${formatDistance(dist)}</strong>
+            </div>
+          ` : ''}
+
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+            <span class="text-slate-500">発見・開拓日時</span>
+            <strong class="${isSecret ? 'text-mystic-dark' : 'text-forest-800'}">${dateStr}</strong>
+          </div>
+
+          <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-2xl bg-forest-800 hover:bg-forest-900 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+            <span>🧭</span> Googleマップでルートを開く
+          </a>
+        `;
+      }
+
+      document.getElementById('spot-modal').classList.remove('hidden');
+    }
+
+    function openSpotPhotoByIndex(spotId, idx) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      const photos = getSpotPhotos(spot);
+      const target = photos[idx];
+      if (target) openPhotoLightbox(target.url, target.caption || spot.name);
+    }
+
+    function closeModal() {
+      activeModalSpotId = null;
+      document.getElementById('spot-modal').classList.add('hidden');
+    }
+
+    /* =========================================================
+       画面全体レンダリング（ヘッダー・マップピン・図鑑・編集・QR）
+    ========================================================== */
+    function renderAll() {
+      renderHeaderAndTexts();
+      renderMapMarkers();
+      renderGuideTab();
+      renderSpotEditors();
+      renderQrPanel();
+      updateDraftBadges();
+      updateAdminVisibility();
+      checkSecretProximityRadar();
+    }
+
+    function renderHeaderAndTexts() {
+      document.title = appConfig.site.title || '里山探索マップ';
+      document.getElementById('header-site-title').textContent = appConfig.site.title || '';
+      document.getElementById('header-site-subtitle').textContent = appConfig.site.subtitle || '';
+      document.getElementById('guide-title-text').textContent = appConfig.site.guideTitle || '';
+      document.getElementById('guide-intro-text').textContent = appConfig.site.guideIntro || '';
+
+      const stdSpots = appConfig.spots.filter(s => !s.isSecret);
+      const doneStd = stdSpots.filter(s => Boolean(discovered[s.id])).length;
+      const totalStd = stdSpots.length;
+      const pct = totalStd > 0 ? Math.round((doneStd / totalStd) * 100) : 0;
+
+      document.getElementById('header-progress-text').textContent = `${pct}%`;
+      document.getElementById('header-count-text').textContent = `${doneStd}/${totalStd}`;
+      document.getElementById('guide-percent-big').textContent = `${pct}%`;
+      document.getElementById('guide-count-sub').textContent = `${doneStd} / ${totalStd} 開拓`;
+      document.getElementById('guide-progress-bar').style.width = `${pct}%`;
+    }
+
+    function renderMapMarkers() {
+      if (!spotLayerGroup) return;
+      spotLayerGroup.clearLayers();
+
+      appConfig.spots.forEach(spot => {
+        const isDone = Boolean(discovered[spot.id]);
+        // 未発見シークレットは地図上に一切描画しない（C案）
+        if (spot.isSecret && !isDone) return;
+
+        if (!isDone) {
+          // B案：未開拓エリア円 + 「？」マーカー
+          L.circle([spot.lat, spot.lng], {
+            radius: spot.radius || 35,
+            color: '#334155',
+            weight: 1.5,
+            dashArray: '5 6',
+            fillColor: '#1e293b',
+            fillOpacity: 0.14
+          }).addTo(spotLayerGroup);
+
+          const qIcon = L.divIcon({
+            className: '',
+            html: `<div class="ow-pin ow-pin-unknown" style="width:36px;height:36px;">？</div>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18]
+          });
+          const m = L.marker([spot.lat, spot.lng], { icon: qIcon }).addTo(spotLayerGroup);
+          m.on('click', () => openSpotModal(spot.id));
+        } else {
+          // 解放済みピン
+          const bg = getSpotBadgeColor(spot);
+          const extraClass = spot.isSecret ? 'ow-pin-secret' : '';
+          const pIcon = L.divIcon({
+            className: '',
+            html: `<div class="ow-pin ${extraClass}" style="width:40px;height:40px;background:${bg};font-size:19px;">${escapeHtml(spot.icon || '📍')}</div>`,
+            iconSize: [40, 40],
+            iconAnchor: [20, 20]
+          });
+          const m = L.marker([spot.lat, spot.lng], { icon: pIcon }).addTo(spotLayerGroup);
+          m.bindTooltip(escapeHtml(spot.name), {
+            direction: 'top',
+            offset: [0, -20],
+            className: 'font-sans font-bold text-xs'
+          });
+          m.on('click', () => openSpotModal(spot.id));
+        }
+      });
+    }
+
+    function renderGuideTab() {
+      const stdSpots = appConfig.spots.filter(s => !s.isSecret);
+      const secSpots = appConfig.spots.filter(s => s.isSecret);
+
+      // カテゴリ一覧を動的生成
+      const categories = ['すべて', ...Array.from(new Set(stdSpots.map(s => s.category).filter(Boolean)))];
+      if (!categories.includes(activeGuideCategory)) activeGuideCategory = 'すべて';
+
+      const catBar = document.getElementById('guide-category-bar');
+      catBar.innerHTML = categories.map(cat => {
+        const active = cat === activeGuideCategory;
+        return `
+          <button type="button" onclick="setGuideCategory('${escapeAttr(cat)}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+            active
+              ? 'bg-forest-800 text-white shadow-xs'
+              : 'bg-white text-slate-600 border border-cream-border hover:bg-forest-50'
+          }">
+            ${escapeHtml(cat)}
+          </button>
+        `;
+      }).join('');
+
+      const filtered = activeGuideCategory === 'すべて'
+        ? stdSpots
+        : stdSpots.filter(s => s.category === activeGuideCategory);
+
+      const stdListEl = document.getElementById('guide-standard-list');
+      if (filtered.length === 0) {
+        stdListEl.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-6">該当するスポットはありません</div>';
+      } else {
+        stdListEl.innerHTML = filtered.map(spot => {
+          const dateStr = discovered[spot.id];
+          const isDone = Boolean(dateStr);
+          const photos = getSpotPhotos(spot);
+          const hasVideo = Boolean((spot.videoUrl || '').trim());
+
+          if (!isDone) {
+            return `
+              <button type="button" onclick="openSpotModal('${escapeAttr(spot.id)}')" class="text-left bg-slate-800 hover:bg-slate-900 text-white rounded-2xl p-4 shadow-sm border border-slate-700 transition active:scale-[0.99] flex flex-col justify-between gap-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-slate-700 text-amber-300 font-serif font-extrabold text-lg flex items-center justify-center shrink-0">？</div>
+                    <div class="min-w-0">
+                      <div class="text-[10px] font-bold text-amber-300">未開拓エリア</div>
+                      <div class="font-serif font-bold text-sm truncate">${escapeHtml(spot.hintTitle || '？？？')}</div>
+                    </div>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed line-clamp-2">${escapeHtml(spot.hint)}</p>
+                <div class="text-[10px] font-bold text-emerald-300 pt-1 border-t border-white/10">
+                  📷 現地QRコード読取で解放 →
+                </div>
+              </button>
+            `;
+          }
+
+          return `
+            <button type="button" onclick="openSpotModal('${escapeAttr(spot.id)}')" class="text-left bg-white hover:bg-forest-50/40 rounded-2xl overflow-hidden shadow-sm border border-cream-border transition active:scale-[0.99] flex flex-col justify-between">
+              ${photos.length > 0 ? `
+                <div class="relative aspect-[16/9] w-full bg-slate-100 overflow-hidden">
+                  <img src="${escapeAttr(photos[0].url)}" alt="${escapeAttr(spot.name)}" onerror="this.src='https://placehold.co/480x270/e4f0eb/173d2f?text=Photo'" class="w-full h-full object-cover">
+                  <div class="absolute bottom-2 right-2 flex items-center gap-1">
+                    <span class="px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold backdrop-blur-xs">📸 ${photos.length}</span>
+                    ${hasVideo ? '<span class="px-2 py-0.5 rounded-full bg-red-600/90 text-white text-[10px] font-bold">🎬 動画</span>' : ''}
+                  </div>
+                </div>
+              ` : ''}
+              <div class="p-4 flex flex-col justify-between gap-2.5 flex-1">
+                <div class="flex items-start gap-2.5">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl text-white shrink-0 shadow-xs" style="background: ${getSpotBadgeColor(spot)};">
+                    ${escapeHtml(spot.icon || '📍')}
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-1">
+                      <span class="inline-block px-2 py-0.5 rounded-full bg-forest-100 text-forest-800 text-[10px] font-bold">${escapeHtml(spot.category)}</span>
+                      ${photos.length === 0 && hasVideo ? '<span class="inline-block px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">🎬 動画あり</span>' : ''}
+                    </div>
+                    <div class="font-serif font-bold text-sm text-forest-950 truncate mt-0.5">${escapeHtml(spot.name)}</div>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-relaxed line-clamp-2">${escapeHtml(spot.desc)}</p>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+                  <span class="font-bold text-emerald-700">✓ 開拓済み</span>
+                  <span>${dateStr}</span>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // シークレット一覧
+      const secSection = document.getElementById('guide-secret-section');
+      const secListEl = document.getElementById('guide-secret-list');
+      const doneSec = secSpots.filter(s => Boolean(discovered[s.id])).length;
+      document.getElementById('guide-secret-count').textContent = `${doneSec} / ${secSpots.length} 発見`;
+      secSection.classList.toggle('hidden', secSpots.length === 0);
+
+      secListEl.innerHTML = secSpots.map(spot => {
+        const dateStr = discovered[spot.id];
+        const isDone = Boolean(dateStr);
+        const photos = getSpotPhotos(spot);
+        const hasVideo = Boolean((spot.videoUrl || '').trim());
+
+        if (!isDone) {
+          return `
+            <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-purple-950 text-white rounded-2xl p-4 shadow-sm border border-purple-500/40 flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-white/10 border border-purple-400/40 flex items-center justify-center text-xl shrink-0">🔒</div>
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold text-amber-300 tracking-wider">SECRET SPOT</div>
+                <div class="font-serif font-bold text-sm mt-0.5">封印された未知のスポット</div>
+                <p class="text-[11px] text-purple-200/85 mt-1 leading-relaxed">
+                  地図には表示されません。60m以内に近づくとレーダーが気配を察知します。
+                </p>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <button type="button" onclick="openSpotModal('${escapeAttr(spot.id)}')" class="text-left bg-gradient-to-r from-mystic-dark to-mystic text-white rounded-2xl overflow-hidden shadow-md border border-amber-300/60 transition active:scale-[0.99] flex flex-col">
+            ${photos.length > 0 ? `
+              <div class="relative aspect-[21/9] w-full bg-black/30 overflow-hidden">
+                <img src="${escapeAttr(photos[0].url)}" alt="${escapeAttr(spot.name)}" onerror="this.src='https://placehold.co/600x260/5b21b6/fef3c7?text=Secret+Photo'" class="w-full h-full object-cover">
+                <div class="absolute bottom-2 right-2 flex items-center gap-1">
+                  <span class="px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-bold">📸 ${photos.length}</span>
+                  ${hasVideo ? '<span class="px-2 py-0.5 rounded-full bg-amber-400 text-mystic-dark text-[10px] font-extrabold">🎬 動画</span>' : ''}
+                </div>
+              </div>
+            ` : ''}
+            <div class="p-4 flex items-start gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-amber-300/20 border border-amber-300 flex items-center justify-center text-2xl shrink-0">
+                ${escapeHtml(spot.icon || '✨')}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-extrabold text-amber-300">★ SECRET DISCOVERED ${photos.length === 0 && hasVideo ? '・🎬 動画あり' : ''}</span>
+                  <span class="text-[10px] text-purple-200">${dateStr}</span>
+                </div>
+                <div class="font-serif font-bold text-base mt-0.5">${escapeHtml(spot.name)}</div>
+                <p class="text-[11px] text-purple-100/90 mt-1 leading-relaxed line-clamp-2">${escapeHtml(spot.desc)}</p>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setGuideCategory(cat) {
+      activeGuideCategory = cat;
+      renderGuideTab();
+    }
+
+    /* =========================================================
+       タブ切替
+    ========================================================== */
+    function switchTab(tabKey) {
+      activeTab = tabKey;
+      ['map', 'guide', 'admin'].forEach(k => {
+        const sec = document.getElementById(`tab-${k}`);
+        if (sec) sec.classList.toggle('hidden', k !== tabKey);
+      });
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabKey;
+        btn.className = isActive
+          ? 'nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-forest-800 bg-forest-50 font-extrabold transition'
+          : 'nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 hover:bg-slate-50 font-bold transition';
+      });
+
+      if (tabKey === 'map' && map) {
+        setTimeout(() => map.invalidateSize(), 60);
+      } else if (tabKey === 'admin') {
+        syncSiteEditorInputs();
+        if (activeAdminSubtab === 'qr') renderQrPanel();
+      }
+    }
+
+    function switchAdminSubtab(subKey) {
+      activeAdminSubtab = subKey;
+      ['content', 'export', 'qr'].forEach(k => {
+        const el = document.getElementById(`admin-sub-${k}`);
+        if (el) el.classList.toggle('hidden', k !== subKey);
+      });
+
+      document.querySelectorAll('.admin-subtab-btn').forEach(btn => {
+        const isActive = btn.dataset.subtab === subKey;
+        btn.className = isActive
+          ? 'admin-subtab-btn py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold bg-forest-800 text-white shadow-xs transition'
+          : 'admin-subtab-btn py-2 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold text-slate-600 hover:bg-white transition';
+      });
+
+      if (subKey === 'qr') {
+        renderQrPanel();
+      }
+    }
+
+    /* =========================================================
+       編集モード：サイト＆スポット＆写真動画
+    ========================================================== */
+    function syncSiteEditorInputs() {
+      const mapFields = {
+        'ed-site-title': appConfig.site.title,
+        'ed-site-subtitle': appConfig.site.subtitle,
+        'ed-guide-title': appConfig.site.guideTitle,
+        'ed-guide-intro': appConfig.site.guideIntro,
+        'ed-secret-msg': appConfig.site.secretRadarText
+      };
+      Object.entries(mapFields).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = val || '';
+      });
+    }
+
+    function updateSiteField(field, value) {
+      appConfig.site[field] = value;
+      saveDraftConfig();
+      renderHeaderAndTexts();
+      checkSecretProximityRadar();
+    }
+
+    function renderSpotEditors() {
+      const container = document.getElementById('spot-editor-list');
+      if (!container) return;
+
+      container.innerHTML = appConfig.spots.map(spot => {
+        const isOpen = expandedEditorSpotId === spot.id;
+        const isDeleting = pendingDeleteSpotId === spot.id;
+        const photos = getSpotPhotos(spot);
+        const videoParsed = parseVideoSource(spot.videoUrl);
+
+        return `
+          <div class="rounded-2xl border ${spot.isSecret ? 'border-purple-200 bg-purple-50/30' : 'border-cream-border bg-cream/60'} overflow-hidden">
+            <button type="button" onclick="toggleSpotEditor('${escapeAttr(spot.id)}')" class="w-full px-3.5 py-3 flex items-center justify-between gap-2 text-left hover:bg-white/60 transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="ed-summary-icon-${escapeAttr(spot.id)}" class="text-lg shrink-0">${escapeHtml(spot.icon || '📍')}</span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span id="ed-summary-name-${escapeAttr(spot.id)}" class="font-bold text-xs sm:text-sm text-forest-950 truncate">${escapeHtml(spot.name || '名称未設定')}</span>
+                    ${spot.isSecret ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-mystic-dark text-[9px] font-extrabold shrink-0">シークレット</span>' : ''}
+                    ${photos.length > 0 ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold shrink-0">📸${photos.length}</span>` : ''}
+                    ${videoParsed ? '<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[9px] font-bold shrink-0">🎬動画</span>' : ''}
+                  </div>
+                  <div class="text-[10px] text-slate-500 truncate">
+                    ID: <span class="font-mono">${escapeHtml(spot.id)}</span> ・ <span id="ed-summary-cat-${escapeAttr(spot.id)}">${escapeHtml(spot.category || '')}</span>
+                  </div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-slate-400 shrink-0">${isOpen ? '▲ 閉じる' : '▼ 編集'}</span>
+            </button>
+
+            ${isOpen ? `
+              <div class="p-3.5 sm:p-4 bg-white border-t border-cream-border space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">スポット名（解放後に表示）</label>
+                    <input type="text" value="${escapeAttr(spot.name)}" oninput="updateSpotField('${escapeAttr(spot.id)}', 'name', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">絵文字アイコン</label>
+                    <input type="text" value="${escapeAttr(spot.icon)}" oninput="updateSpotField('${escapeAttr(spot.id)}', 'icon', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-center focus:outline-none focus:ring-2 focus:ring-forest-700">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">カテゴリ</label>
+                    <input type="text" value="${escapeAttr(spot.category)}" oninput="updateSpotField('${escapeAttr(spot.id)}', 'category', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700" placeholder="自然・水辺 / 森・広場 など">
+                  </div>
+                  <div class="flex items-end pb-1">
+                    <label class="flex items-center gap-2 text-xs font-bold text-mystic-dark cursor-pointer bg-purple-50 px-3 py-2 rounded-xl border border-purple-200 w-full">
+                      <input type="checkbox" ${spot.isSecret ? 'checked' : ''} onchange="updateSpotField('${escapeAttr(spot.id)}', 'isSecret', this.checked, true)" class="w-4 h-4 rounded accent-purple-700">
+                      <span>✨ シークレット（地図から隠す）</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">未開拓時のタイトル（「？」タップ時に表示）</label>
+                  <input type="text" value="${escapeAttr(spot.hintTitle)}" oninput="updateSpotField('${escapeAttr(spot.id)}', 'hintTitle', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">探索ヒント（QR読取前に表示）</label>
+                  <textarea rows="2" oninput="updateSpotField('${escapeAttr(spot.id)}', 'hint', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">${escapeHtml(spot.hint || '')}</textarea>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">図鑑の解説テキスト（QR読取後に解放）</label>
+                  <textarea rows="3" oninput="updateSpotField('${escapeAttr(spot.id)}', 'desc', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-forest-700">${escapeHtml(spot.desc || '')}</textarea>
+                </div>
+
+                <!-- 写真・動画の登録パネル -->
+                <div class="bg-forest-50/70 rounded-2xl p-3.5 border border-forest-100 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold text-forest-900">📸 写真 ＆ 🎬 動画を図鑑に載せる</span>
+                    <span class="text-[10px] text-slate-500">解放後に表示</span>
+                  </div>
+
+                  <!-- 写真登録 -->
+                  <div class="space-y-2">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                      <label class="flex-1 cursor-pointer flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-[11px] font-bold shadow-xs transition active:scale-95">
+                        <span>📁</span> 端末から写真を追加（自動軽量化）
+                        <input type="file" accept="image/*" multiple class="hidden" onchange="handleSpotPhotoUpload('${escapeAttr(spot.id)}', event)">
+                      </label>
+                    </div>
+
+                    <div class="flex gap-1.5">
+                      <input id="photo-url-input-${escapeAttr(spot.id)}" type="text" placeholder="または画像URL（例: https://... や images/a.jpg）" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-[11px] focus:outline-none focus:ring-2 focus:ring-forest-700">
+                      <button type="button" onclick="addSpotPhotoByUrl('${escapeAttr(spot.id)}')" class="shrink-0 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-forest-900 border border-slate-300 text-[11px] font-bold transition">
+                        ＋ URL追加
+                      </button>
+                    </div>
+
+                    ${photos.length > 0 ? `
+                      <div class="space-y-2 pt-1">
+                        ${photos.map((photo, idx) => `
+                          <div class="flex items-center gap-2.5 bg-white p-2 rounded-xl border border-slate-200">
+                            <img src="${escapeAttr(photo.url)}" alt="サムネイル" onerror="this.src='https://placehold.co/120x80/e4f0eb/173d2f?text=ERR'" class="w-16 h-12 rounded-lg object-cover bg-slate-100 shrink-0 cursor-pointer" onclick="openPhotoLightbox('${escapeAttr(photo.url)}', '${escapeAttr(photo.caption || spot.name)}')">
+                            <input type="text" value="${escapeAttr(photo.caption || '')}" placeholder="写真のキャプション（任意）" oninput="updateSpotPhotoCaption('${escapeAttr(spot.id)}', ${idx}, this.value)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 text-[11px] focus:outline-none focus:ring-2 focus:ring-forest-700">
+                            <button type="button" onclick="removeSpotPhoto('${escapeAttr(spot.id)}', ${idx})" class="shrink-0 w-7 h-7 rounded-lg bg-slate-100 hover:bg-red-100 text-slate-500 hover:text-red-600 text-xs font-bold flex items-center justify-center transition" title="この写真を削除">✕</button>
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : `
+                      <div class="text-[10px] text-slate-500 bg-white/70 rounded-xl px-3 py-2 border border-dashed border-slate-300">
+                        写真はまだ登録されていません（最大幅800pxへ自動圧縮されるのでスマホ写真もそのまま選べます）。
+                      </div>
+                    `}
+                  </div>
+
+                  <!-- 動画登録 -->
+                  <div class="pt-2.5 border-t border-forest-100 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-[11px] font-bold text-forest-900">🎬 動画URL（YouTube / Googleドライブ / MP4）</label>
+                      <span id="video-status-${escapeAttr(spot.id)}" class="text-[10px] font-bold ${videoParsed ? 'text-emerald-700' : 'text-slate-400'}">
+                        ${videoParsed ? `✅ ${escapeHtml(videoParsed.label)}を認識` : '未設定'}
+                      </span>
+                    </div>
+                    <input type="url" value="${escapeAttr(spot.videoUrl || '')}" placeholder="例: https://www.youtube.com/watch?v=... や https://youtu.be/..." oninput="updateSpotField('${escapeAttr(spot.id)}', 'videoUrl', this.value)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-forest-700">
+                    <input type="text" value="${escapeAttr(spot.videoCaption || '')}" placeholder="動画の説明文（任意：例「春のため池周辺の30秒紹介動画」）" oninput="updateSpotField('${escapeAttr(spot.id)}', 'videoCaption', this.value)" class="w-full px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] focus:outline-none focus:ring-2 focus:ring-forest-700">
+                    <p class="text-[10px] text-slate-500 leading-relaxed">
+                      💡 動画は<strong>YouTubeに「限定公開」でアップロードしてURLを貼る</strong>のが最も軽くて再生も安定します（Shorts URLにも対応）。
+                    </p>
+                  </div>
+                </div>
+
+                <!-- 座標設定 & 地図タップピック -->
+                <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold text-slate-700">📍 マップ上の位置（緯度・経度）</span>
+                    <button type="button" onclick="startCoordPick('${escapeAttr(spot.id)}')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-forest-950 text-[11px] font-extrabold shadow-xs transition active:scale-95">
+                      📍 地図をタップして位置を決める
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] text-slate-500 mb-0.5">緯度 (lat)</label>
+                      <input type="number" step="0.00001" value="${spot.lat}" onchange="updateSpotField('${escapeAttr(spot.id)}', 'lat', Number(this.value), true)" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-mono">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] text-slate-500 mb-0.5">経度 (lng)</label>
+                      <input type="number" step="0.00001" value="${spot.lng}" onchange="updateSpotField('${escapeAttr(spot.id)}', 'lng', Number(this.value), true)" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-mono">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 削除（2段階確認） -->
+                <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <span class="text-[10px] text-slate-400 font-mono">スポットID: ${escapeHtml(spot.id)}</span>
+                  <div class="flex items-center gap-2">
+                    ${isDeleting ? `
+                      <button type="button" onclick="cancelDeleteSpot()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-bold">やめる</button>
+                      <button type="button" onclick="confirmDeleteSpot('${escapeAttr(spot.id)}')" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-bold">本当に削除する</button>
+                    ` : `
+                      <button type="button" onclick="requestDeleteSpot('${escapeAttr(spot.id)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 text-[11px] font-bold transition">🗑️ このスポットを削除</button>
+                    `}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSpotEditor(spotId) {
+      expandedEditorSpotId = expandedEditorSpotId === spotId ? null : spotId;
+      pendingDeleteSpotId = null;
+      renderSpotEditors();
+    }
+
+    function updateSpotField(spotId, field, value, fullRerender = false) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      spot[field] = value;
+      saveDraftConfig();
+
+      if (fullRerender) {
+        renderAll();
+      } else {
+        // 入力中のフォーカスを保ったまま軽量反映
+        renderHeaderAndTexts();
+        renderMapMarkers();
+        renderGuideTab();
+        if (field === 'name') {
+          const el = document.getElementById(`ed-summary-name-${spot.id}`);
+          if (el) el.textContent = value || '名称未設定';
+        } else if (field === 'icon') {
+          const el = document.getElementById(`ed-summary-icon-${spot.id}`);
+          if (el) el.textContent = value || '📍';
+        } else if (field === 'category') {
+          const el = document.getElementById(`ed-summary-cat-${spot.id}`);
+          if (el) el.textContent = value || '';
+        } else if (field === 'videoUrl') {
+          const statusEl = document.getElementById(`video-status-${spot.id}`);
+          const parsed = parseVideoSource(value);
+          if (statusEl) {
+            statusEl.textContent = parsed ? `✅ ${parsed.label}を認識` : '未設定';
+            statusEl.className = `text-[10px] font-bold ${parsed ? 'text-emerald-700' : 'text-slate-400'}`;
+          }
+        }
+      }
+    }
+
+    async function handleSpotPhotoUpload(spotId, event) {
+      const files = Array.from((event.target && event.target.files) || []);
+      if (files.length === 0) return;
+
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      if (!Array.isArray(spot.photos)) spot.photos = [];
+
+      let added = 0;
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageFileToDataUrl(file, 800, 0.72);
+          spot.photos.push({ url: dataUrl, caption: '' });
+          added++;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      event.target.value = '';
+      if (added > 0) {
+        saveDraftConfig();
+        renderAll();
+        showToast(`📸 写真${added}枚を自動軽量化して追加しました`);
+      } else {
+        showToast('写真の読み込みに失敗しました');
+      }
+    }
+
+    function addSpotPhotoByUrl(spotId) {
+      const input = document.getElementById(`photo-url-input-${spotId}`);
+      const url = (input && input.value || '').trim();
+      if (!url) {
+        showToast('画像のURLを入力してください');
+        return;
+      }
+
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      if (!Array.isArray(spot.photos)) spot.photos = [];
+
+      spot.photos.push({ url, caption: '' });
+      input.value = '';
+      saveDraftConfig();
+      renderAll();
+      showToast('📸 URLから写真を追加しました');
+    }
+
+    function updateSpotPhotoCaption(spotId, photoIdx, caption) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot || !Array.isArray(spot.photos) || !spot.photos[photoIdx]) return;
+      if (typeof spot.photos[photoIdx] === 'string') {
+        spot.photos[photoIdx] = { url: spot.photos[photoIdx], caption };
+      } else {
+        spot.photos[photoIdx].caption = caption;
+      }
+      saveDraftConfig();
+    }
+
+    function removeSpotPhoto(spotId, photoIdx) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot || !Array.isArray(spot.photos)) return;
+      spot.photos.splice(photoIdx, 1);
+      saveDraftConfig();
+      renderAll();
+      showToast('写真を削除しました');
+    }
+
+    function addNewSpot() {
+      const num = appConfig.spots.length + 1;
+      const uniqueId = `spot_${Date.now().toString(36).slice(-4)}`;
+      const newSpot = {
+        id: uniqueId,
+        name: `新しい地点 ${num}`,
+        hintTitle: `未開拓エリア（地点${num}）`,
+        hint: '現地のQRコードを探して読み取ってみましょう。',
+        desc: 'ここに図鑑の解説テキストを入力してください。',
+        category: '自然・水辺',
+        icon: '🌿',
+        lat: MAP_CENTER[0],
+        lng: MAP_CENTER[1],
+        isSecret: false,
+        radius: 35,
+        photos: [],
+        videoUrl: '',
+        videoCaption: ''
+      };
+
+      appConfig.spots.push(newSpot);
+      expandedEditorSpotId = uniqueId;
+      saveDraftConfig();
+      renderAll();
+      showToast(`「${newSpot.name}」を追加しました。座標やテキストを設定してください`);
+    }
+
+    function requestDeleteSpot(spotId) {
+      pendingDeleteSpotId = spotId;
+      renderSpotEditors();
+    }
+
+    function cancelDeleteSpot() {
+      pendingDeleteSpotId = null;
+      renderSpotEditors();
+    }
+
+    function confirmDeleteSpot(spotId) {
+      appConfig.spots = appConfig.spots.filter(s => s.id !== spotId);
+      delete discovered[spotId];
+      if (expandedEditorSpotId === spotId) expandedEditorSpotId = null;
+      pendingDeleteSpotId = null;
+      saveDraftConfig();
+      saveProgress();
+      renderAll();
+      showToast('スポットを削除しました');
+    }
+
+    /* =========================================================
+       地図タップで座標を決めるモード
+    ========================================================== */
+    function startCoordPick(spotId) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      pickCoordSpotId = spotId;
+      document.getElementById('pick-coord-label').textContent = `「${spot.name}」を置きたい場所を地図上でタップ`;
+      document.getElementById('pick-coord-banner').classList.remove('hidden');
+      switchTab('map');
+      map.panTo([spot.lat, spot.lng]);
+    }
+
+    function cancelCoordPick() {
+      pickCoordSpotId = null;
+      document.getElementById('pick-coord-banner').classList.add('hidden');
+      switchTab('admin');
+    }
+
+    function applyPickedCoord(lat, lng) {
+      const spot = appConfig.spots.find(s => s.id === pickCoordSpotId);
+      if (!spot) return;
+      spot.lat = Number(lat.toFixed(6));
+      spot.lng = Number(lng.toFixed(6));
+      pickCoordSpotId = null;
+      document.getElementById('pick-coord-banner').classList.add('hidden');
+      saveDraftConfig();
+      renderAll();
+      switchTab('admin');
+      showToast(`📍「${spot.name}」の位置を更新しました`);
+    }
+
+    /* =========================================================
+       パターンA：更新版 index.html の安全な書き出し ＆ JSON共有
+    ========================================================== */
+    function downloadUpdatedHtml() {
+      const isPublicExport = Boolean(document.getElementById('chk-export-public')?.checked);
+      const exportCfg = deepClone(appConfig);
+      exportCfg.configVersion = (Number(embeddedConfig.configVersion) || 1) + 1;
+      exportCfg.publicMode = isPublicExport;
+
+      // JSON内の < を \u003c にエスケープすることでスクリプト終了タグ混入を完全防止
+      const safeJson = JSON.stringify(exportCfg, null, 2).replace(/</g, '\\u003c');
+      const closeScriptTag = '<' + '/script>';
+      const configPattern = new RegExp(
+        '(<script\\s+id="app-config-data"\\s+type="application\\/json">)([\\s\\S]*?)(' + closeScriptTag.replace('/', '\\/') + ')',
+        'i'
+      );
+
+      if (!INITIAL_HTML_TEMPLATE || !configPattern.test(INITIAL_HTML_TEMPLATE)) {
+        showToast('HTMLテンプレートの生成に失敗しました');
+        return;
+      }
+
+      const finalHtml = INITIAL_HTML_TEMPLATE.replace(
+        configPattern,
+        (_, openTag, _oldContent, closeTag) => `${openTag}\n${safeJson}\n  ${closeTag}`
+      );
+
+      const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+      showToast(isPublicExport
+        ? '📥 公開用 index.html を書き出しました（GitHubにアップすれば完了！）'
+        : '📥 編集モード付き index.html をダウンロードしました');
+    }
+
+    function exportConfigJson() {
+      const blob = new Blob([JSON.stringify(appConfig, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'satoyama-config.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('📤 設定JSON（satoyama-config.json）を保存しました');
+    }
+
+    function importConfigJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || !Array.isArray(parsed.spots)) throw new Error('Invalid JSON');
+          appConfig = normalizeConfig(parsed);
+          saveDraftConfig();
+          syncSiteEditorInputs();
+          renderAll();
+          showToast('📥 設定JSONを読み込みました！');
+        } catch (e) {
+          showToast('JSONファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function handleResetDraftClick() {
+      const btn = document.getElementById('btn-reset-draft');
+      if (!pendingResetDraft) {
+        pendingResetDraft = true;
+        btn.textContent = 'もう一度押すとリセット';
+        btn.className = 'shrink-0 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold transition';
+        setTimeout(() => {
+          pendingResetDraft = false;
+          if (btn) {
+            btn.textContent = '下書きをリセット';
+            btn.className = 'shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 text-xs font-bold transition';
+          }
+        }, 4000);
+        return;
+      }
+
+      pendingResetDraft = false;
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      appConfig = deepClone(embeddedConfig);
+      hasUnsavedDraft = false;
+      expandedEditorSpotId = null;
+      syncSiteEditorInputs();
+      renderAll();
+      showToast('下書きを破棄して元の設定に戻しました');
+    }
+
+    function handleResetProgressClick() {
+      const btn = document.getElementById('btn-reset-progress');
+      if (!pendingResetProgress) {
+        pendingResetProgress = true;
+        btn.textContent = 'もう一度押すと0%に戻す';
+        btn.className = 'shrink-0 px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold transition';
+        setTimeout(() => {
+          pendingResetProgress = false;
+          if (btn) {
+            btn.textContent = '開拓記録をリセット';
+            btn.className = 'shrink-0 px-4 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-200 text-xs font-bold transition';
+          }
+        }, 4000);
+        return;
+      }
+
+      pendingResetProgress = false;
+      discovered = {};
+      saveProgress();
+      renderAll();
+      showToast('探索・開拓の記録をすべてリセットしました');
+    }
+
+    /* =========================================================
+       QRコード発行・拡大表示・PNGカード保存・A4一括印刷
+    ========================================================== */
+    function getQrPayload(spotId) {
+      if (qrMode === 'url') {
+        const base = (appConfig.qrBaseUrl || document.getElementById('qr-base-url-input')?.value || '').trim();
+        if (base) {
+          const sep = base.includes('?') ? '&' : '?';
+          return `${base}${sep}spot=${encodeURIComponent(spotId)}`;
+        }
+      }
+      return spotId;
+    }
+
+    function setQrMode(mode) {
+      qrMode = mode;
+      renderQrPanel();
+    }
+
+    function updateQrBaseUrl(val) {
+      appConfig.qrBaseUrl = val.trim();
+      saveDraftConfig();
+      renderQrCardsOnly();
+    }
+
+    function renderQrPanel() {
+      const btnId = document.getElementById('qr-mode-btn-id');
+      const btnUrl = document.getElementById('qr-mode-btn-url');
+      const urlWrap = document.getElementById('qr-base-url-wrap');
+      if (!btnId || !btnUrl) return;
+
+      btnId.className = qrMode === 'id'
+        ? 'p-3 rounded-2xl border-2 border-forest-700 bg-forest-50 text-forest-950 text-left transition'
+        : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-left hover:bg-slate-50 transition';
+
+      btnUrl.className = qrMode === 'url'
+        ? 'p-3 rounded-2xl border-2 border-forest-700 bg-forest-50 text-forest-950 text-left transition'
+        : 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 text-left hover:bg-slate-50 transition';
+
+      if (urlWrap) urlWrap.classList.toggle('hidden', qrMode !== 'url');
+      renderQrCardsOnly();
+    }
+
+    function renderQrCardsOnly() {
+      const grid = document.getElementById('qr-spot-cards');
+      if (!grid) return;
+
+      grid.innerHTML = appConfig.spots.map(spot => {
+        const isDone = Boolean(discovered[spot.id]);
+        const payload = getQrPayload(spot.id);
+        return `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border ${spot.isSecret ? 'border-purple-200' : 'border-cream-border'} flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xl shrink-0">${escapeHtml(spot.icon || '📍')}</span>
+                <div class="min-w-0">
+                  <div class="font-serif font-bold text-sm text-forest-950 truncate">${escapeHtml(spot.name)}</div>
+                  <div class="text-[10px] font-mono text-slate-400 truncate">${escapeHtml(spot.id)}</div>
+                </div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+              }">${isDone ? '✓ 開拓済' : '未開拓'}</span>
+            </div>
+
+            <!-- QRコード表示枠（タップで拡大） -->
+            <button type="button" onclick="openQrZoomModal('${escapeAttr(spot.id)}')" class="mx-auto p-3 rounded-2xl bg-white border-2 border-cream-border hover:border-forest-600 transition flex flex-col items-center gap-1.5 group">
+              <div id="qr-thumb-${escapeAttr(spot.id)}" class="w-[136px] h-[136px] flex items-center justify-center"></div>
+              <span class="text-[10px] font-bold text-forest-700 group-hover:underline">🔍 タップして拡大表示</span>
+            </button>
+
+            <div class="text-[10px] font-mono text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 truncate" title="${escapeAttr(payload)}">
+              ${escapeHtml(payload)}
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="downloadQrPopPng('${escapeAttr(spot.id)}')" class="py-2 px-2 rounded-xl bg-forest-50 hover:bg-forest-100 text-forest-900 border border-forest-200 text-[11px] font-bold transition">
+                🖼️ PNG保存
+              </button>
+              <button type="button" onclick="discoverSpotByQr('${escapeAttr(spot.id)}')" class="py-2 px-2 rounded-xl bg-forest-800 hover:bg-forest-900 text-white text-[11px] font-bold transition">
+                📷 疑似読取
+              </button>
+              <button type="button" onclick="warpNearSpot('${escapeAttr(spot.id)}')" class="col-span-2 py-1.5 px-2 rounded-xl bg-cream hover:bg-amber-50 text-forest-900 border border-cream-border text-[11px] font-bold transition">
+                📍 テスト移動で約17m手前へワープ
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // QR描画
+      if (typeof QRCode !== 'undefined') {
+        appConfig.spots.forEach(spot => {
+          const el = document.getElementById(`qr-thumb-${spot.id}`);
+          if (!el) return;
+          el.innerHTML = '';
+          new QRCode(el, {
+            text: getQrPayload(spot.id),
+            width: 132,
+            height: 132,
+            colorDark: '#0f2b21',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        });
+      }
+    }
+
+    function openQrZoomModal(spotId) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot) return;
+      const payload = getQrPayload(spot.id);
+
+      document.getElementById('qr-zoom-tag').textContent = spot.isSecret ? '✨ シークレット地点' : spot.category;
+      document.getElementById('qr-zoom-title').textContent = `${spot.icon || '📍'} ${spot.name}`;
+      document.getElementById('qr-zoom-payload').textContent = payload;
+
+      const wrap = document.getElementById('qr-zoom-canvas-wrap');
+      wrap.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(wrap, {
+          text: payload,
+          width: 212,
+          height: 212,
+          colorDark: '#0f2b21',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      }
+
+      document.getElementById('qr-zoom-download-btn').onclick = () => downloadQrPopPng(spot.id);
+      document.getElementById('qr-zoom-modal').classList.remove('hidden');
+    }
+
+    function closeQrZoomModal() {
+      document.getElementById('qr-zoom-modal').classList.add('hidden');
+    }
+
+    function downloadQrPopPng(spotId) {
+      const spot = appConfig.spots.find(s => s.id === spotId);
+      if (!spot || typeof QRCode === 'undefined') {
+        showToast('QRコードの生成準備ができていません');
+        return;
+      }
+
+      // オフスクリーンで高解像度QRを生成
+      const tempDiv = document.createElement('div');
+      tempDiv.style.position = 'fixed';
+      tempDiv.style.left = '-9999px';
+      document.body.appendChild(tempDiv);
+
+      new QRCode(tempDiv, {
+        text: getQrPayload(spot.id),
+        width: 420,
+        height: 420,
+        colorDark: '#0f2b21',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      setTimeout(() => {
+        const qrCanvas = tempDiv.querySelector('canvas');
+        const qrImg = tempDiv.querySelector('img');
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = 640;
+        outCanvas.height = 840;
+        const ctx = outCanvas.getContext('2d');
+
+        // 背景カード
+        ctx.fillStyle = '#faf7f0';
+        ctx.fillRect(0, 0, 640, 840);
+        ctx.strokeStyle = spot.isSecret ? '#7c3aed' : '#1f533c';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(20, 20, 600, 800);
+
+        // ヘッダー帯
+        ctx.fillStyle = spot.isSecret ? '#4c1d95' : '#173d2f';
+        ctx.fillRect(27, 27, 586, 118);
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(appConfig.site.title || '里山探索マップ', 320, 70);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText(`${spot.icon || '📍'} ${spot.name}`, 320, 120);
+
+        // QR本体
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(95, 180, 450, 450);
+        if (qrCanvas) {
+          ctx.drawImage(qrCanvas, 110, 195, 420, 420);
+        } else if (qrImg && qrImg.complete) {
+          ctx.drawImage(qrImg, 110, 195, 420, 420);
+        }
+
+        // 案内文
+        ctx.fillStyle = '#0f2b21';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText('📷 スマホでQRを読み取ろう！', 320, 692);
+        ctx.fillStyle = '#475569';
+        ctx.font = '18px sans-serif';
+        ctx.fillText('図鑑の解説・写真・マップが解放されます', 320, 732);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '15px monospace';
+        ctx.fillText(`ID: ${spot.id}`, 320, 782);
+
+        const a = document.createElement('a');
+        a.href = outCanvas.toDataURL('image/png');
+        a.download = `QR_${spot.id}_${spot.name}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        tempDiv.remove();
+        showToast(`🖼️「${spot.name}」の現地設置用QR画像を保存しました`);
+      }, 150);
+    }
+
+    function openQrPrintModal() {
+      const grid = document.getElementById('qr-print-grid');
+      grid.innerHTML = appConfig.spots.map(spot => `
+        <div class="qr-print-card bg-white rounded-2xl p-5 border-2 ${spot.isSecret ? 'border-purple-700' : 'border-forest-800'} text-center space-y-3">
+          <div class="text-[11px] font-bold text-slate-500">${escapeHtml(appConfig.site.title)}</div>
+          <div class="font-serif text-lg font-extrabold text-forest-950">${escapeHtml(spot.icon || '📍')} ${escapeHtml(spot.name)}</div>
+          <div id="qr-print-box-${escapeAttr(spot.id)}" class="mx-auto w-[180px] h-[180px] flex items-center justify-center"></div>
+          <div class="text-xs font-bold text-forest-900">📷 スマホで読み取って図鑑を解放！</div>
+          <div class="text-[10px] font-mono text-slate-400 break-all">${escapeHtml(getQrPayload(spot.id))}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('qr-print-modal').classList.remove('hidden');
+
+      if (typeof QRCode !== 'undefined') {
+        appConfig.spots.forEach(spot => {
+          const el = document.getElementById(`qr-print-box-${spot.id}`);
+          if (!el) return;
+          el.innerHTML = '';
+          new QRCode(el, {
+            text: getQrPayload(spot.id),
+            width: 176,
+            height: 176,
+            colorDark: '#0f2b21',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        });
+      }
+    }
+
+    function closeQrPrintModal() {
+      document.getElementById('qr-print-modal').classList.add('hidden');
+    }
+
+    /* =========================================================
+       起動処理（URLパラメータ ?spot=xxx 自動読取にも対応）
+    ========================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. DOMが書き換わる前に、HTML書き出し用のクリーンなテンプレートを確保
+      INITIAL_HTML_TEMPLATE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+      // 2. データ読み込み＆初期化
+      loadInitialData();
+      initMap();
+      syncSiteEditorInputs();
+      renderAll();
+
+      // 3. URLパラメータ（?spot=spot_a 等）によるQR読取アンロック確認
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const spotParam = params.get('spot');
+        if (spotParam) {
+          const matchedId = extractSpotIdFromQr(spotParam);
+          if (matchedId) {
+            setTimeout(() => discoverSpotByQr(matchedId), 450);
+          }
+        }
+      } catch (e) {}
+    });
+  </script>
+
+</body></html>
