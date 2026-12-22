@@ -1491,7 +1491,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           <span class="text-lg">📷</span>
           <div>
             <h3 class="font-serif font-bold text-base leading-tight">現地QRコードを読み取る</h3>
-            <div class="text-[9px] text-forest-200/80 font-mono">Camera Engine v4</div>
+            <div class="text-[9px] text-forest-200/80 font-mono">Camera Engine v5</div>
           </div>
         </div>
         <button type="button" onclick="closeQrScanner()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-sm font-bold">✕</button>
@@ -1699,6 +1699,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     let qrLastScanTs = 0;
     let qrScanFrameCount = 0;
     let qrBarcodeDetector = null;
+    let qrWaitHintTimer = null;
+    let qrInvalidMsgCooldown = 0;
 
     // Leaflet 関連
     let map = null;
@@ -2659,6 +2661,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     function stopQrCameraStream() {
+      if (qrWaitHintTimer !== null) {
+        clearTimeout(qrWaitHintTimer);
+        qrWaitHintTimer = null;
+      }
       if (qrScanRafId !== null) {
         cancelAnimationFrame(qrScanRafId);
         qrScanRafId = null;
@@ -2686,18 +2692,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         }
       } catch (e) {}
       return 'unknown';
-    }
-
-    function withTimeout(promise, ms, errMsg) {
-      let timerId = null;
-      const timeoutPromise = new Promise((_, reject) => {
-        timerId = setTimeout(() => {
-          const e = new Error(errMsg);
-          e.name = 'TimeoutError';
-          reject(e);
-        }, ms);
-      });
-      return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timerId));
     }
 
     function getNativeBarcodeDetector() {
@@ -2737,8 +2731,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         hint = 'この端末で利用できるカメラが見つかりませんでした。下の「📸 写真を撮って読み取る」またはID入力をご利用ください。';
       } else if (name === 'NotReadableError' || name === 'TrackStartError') {
         hint = '他のアプリやタブがカメラを使用中です。他のカメラアプリを閉じてから「カメラを再起動する」を押してください。';
-      } else if (name === 'TimeoutError') {
-        hint = 'カメラの応答がタイムアウトしました。一度ページを再読み込みするか、下の「📸 写真を撮って読み取る」をお試しください。';
+      } else if (name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') {
+        hint = 'カメラ指定が端末に合いませんでした。「カメラを再起動する」または下の「📸 写真を撮って読み取る」をお試しください。';
       } else if (name === 'SecurityError' || name === 'NoMediaDevices') {
         hint = 'セキュリティ制限（HTTPS以外、またはプレビュー画面・LINE内ブラウザ等）によりカメラを起動できません。Safari / Chrome で本番URLを開いてお試しください。';
       }
@@ -2752,30 +2746,42 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         throw e;
       }
 
-      // iPhone / Android どちらでも失敗しにくい順に3段階でカメラ取得を試行（各ステップにタイムアウト設定）
-      const candidates = [
-        { video: { facingMode: { ideal: preferredFacing } }, audio: false },
-        { video: { facingMode: preferredFacing }, audio: false },
-        { video: true, audio: false }
-      ];
-
-      let lastErr = null;
-      for (let i = 0; i < candidates.length; i++) {
-        try {
-          return await withTimeout(
-            navigator.mediaDevices.getUserMedia(candidates[i]),
-            8000,
-            `カメラ応答待ちタイムアウト (step ${i + 1})`
-          );
-        } catch (err) {
-          lastErr = err;
-          // ユーザー拒否の場合はすぐ抜ける
-          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
-            throw err;
-          }
+      // タイムアウトによる多重リクエストを避け、タップ操作に紐づいた1回だけを素直に送信
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: preferredFacing } },
+          audio: false
+        });
+      } catch (err) {
+        // 制約エラー時のみ最小指定で1回再試行（拒否や待機中は重ねて呼ばない）
+        if (err && (err.name === 'OverconstrainedError' || err.name === 'ConstraintNotSatisfiedError' || err.name === 'TypeError')) {
+          return await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
         }
+        throw err;
       }
-      throw lastErr || new Error('カメラストリームを取得できませんでした');
+    }
+
+    function handleQrDecodedResult(decoded) {
+      const statusEl = document.getElementById('qr-scanner-status');
+      const spotId = extractSpotIdFromQr(decoded);
+      if (spotId) {
+        qrScanLock = true;
+        closeQrScanner();
+        discoverSpotByQr(spotId);
+        return;
+      }
+      const now = Date.now();
+      if (now - qrInvalidMsgCooldown > 2000) {
+        qrInvalidMsgCooldown = now;
+        const preview = String(decoded).slice(0, 42);
+        if (statusEl) {
+          statusEl.textContent = `一致するスポットがありません（読取内容: ${preview}）`;
+        }
+        showToast('この探索マップのQRコードではありません', 2200);
+      }
     }
 
     async function startQrCameraSession(sessionId) {
@@ -2791,11 +2797,43 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       `);
       if (statusEl) statusEl.textContent = 'カメラへのアクセス許可を確認しています…';
 
-      const permState = await getCameraPermissionState();
-      if (sessionId !== qrSessionSeq) return;
+      // 8秒応答がない場合、リクエストは切らずに診断情報と対処法を表示（後から許可されてもそのまま起動）
+      qrWaitHintTimer = setTimeout(async () => {
+        if (sessionId !== qrSessionSeq || qrStream) return;
+        const perm = await getCameraPermissionState();
+        if (sessionId !== qrSessionSeq || qrStream) return;
+        const diagText = `waiting / perm=${perm} / focus=${document.hasFocus()} / vis=${document.visibilityState} / https=${window.isSecureContext}`;
+        setQrPlaceholder(true, `
+          <div class="text-slate-200 text-[11px] leading-relaxed space-y-2 max-w-xs">
+            <div class="text-amber-300 font-bold text-xs">⏳ カメラ許可の応答を待っています…</div>
+            <p class="text-[10px] text-slate-200">
+              許可ポップアップが出ない場合は、①ミニウィンドウ等の重ねて表示を閉じる、②Chromeを完全終了して開き直す、または下の「📸 写真を撮って読み取る」をお試しください。
+            </p>
+            <div class="text-[9px] font-mono text-slate-400 bg-black/40 px-2 py-1 rounded-lg break-all">
+              ${escapeHtml(diagText)}
+            </div>
+            <div class="flex items-center justify-center gap-2 pt-0.5">
+              <button type="button" onclick="window.location.reload()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition">
+                🔄 ページ再読込
+              </button>
+              <button type="button" onclick="retryQrCamera()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-forest-950 text-[10px] font-extrabold transition">
+                カメラ再試行
+              </button>
+            </div>
+          </div>
+        `);
+        if (statusEl) {
+          statusEl.textContent = '許可が出ない場合は下の「📸 写真を撮って読み取る」から確実に解除できます';
+        }
+      }, 8000);
 
       try {
+        // await を挟まず、ボタンタップの直後に getUserMedia を直接呼び出す
         const stream = await requestCameraStreamWithFallback(qrFacingMode);
+        if (qrWaitHintTimer !== null) {
+          clearTimeout(qrWaitHintTimer);
+          qrWaitHintTimer = null;
+        }
         if (sessionId !== qrSessionSeq) {
           stream.getTracks().forEach(t => t.stop());
           return;
@@ -2879,11 +2917,15 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         qrScanRafId = requestAnimationFrame(scanLoop);
       } catch (err) {
+        if (qrWaitHintTimer !== null) {
+          clearTimeout(qrWaitHintTimer);
+          qrWaitHintTimer = null;
+        }
         if (sessionId !== qrSessionSeq) return;
         stopQrCameraStream();
         const latestPerm = await getCameraPermissionState();
-        const info = formatCameraError(err, latestPerm !== 'unknown' ? latestPerm : permState);
-        const diagText = `err=${info.name} / perm=${latestPerm} / https=${window.isSecureContext}${info.msg ? ' / ' + info.msg : ''}`;
+        const info = formatCameraError(err, latestPerm);
+        const diagText = `err=${info.name} / perm=${latestPerm} / focus=${document.hasFocus()} / vis=${document.visibilityState} / https=${window.isSecureContext}${info.msg ? ' / ' + info.msg : ''}`;
         setQrPlaceholder(true, `
           <div class="text-slate-200 text-xs leading-relaxed space-y-2.5 max-w-xs">
             <div class="text-amber-300 font-bold">📷 カメラを起動できませんでした</div>
