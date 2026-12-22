@@ -949,8 +949,19 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
+    /* QRカメラ映像の崩れ防止（html5-qrcodeの映像・枠を正しくフィットさせる） */
+    #qr-reader-box video {
+      width: 100% !important;
+      height: auto !important;
+      display: block;
+      object-fit: cover;
+    }
+    #qr-reader-box img {
+      display: none !important;
+    }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, Noto Sans JP, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-20{bottom:5rem}.bottom-3{bottom:0.75rem}.left-1\/2{left:50%}.left-3{left:0.75rem}.right-3{right:0.75rem}.top-16{top:4rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-30{z-index:30}.z-\[110\]{z-index:110}.z-\[400\]{z-index:400}.z-\[410\]{z-index:410}.z-\[450\]{z-index:450}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[75\]{z-index:75}.z-\[78\]{z-index:78}.z-\[80\]{z-index:80}.z-\[85\]{z-index:85}.mx-auto{margin-left:auto;margin-right:auto}.-mt-4{margin-top:-1rem}.mb-1{margin-bottom:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-2\.5{margin-top:0.625rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-\[100dvh\]{height:100dvh}.h-1{height:0.25rem}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-2\.5{height:0.625rem}.h-20{height:5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-60{height:15rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[75vh\]{max-height:75vh}.max-h-\[86dvh\]{max-height:86dvh}.max-h-\[90dvh\]{max-height:90dvh}.min-h-\[220px\]{min-height:220px}.w-10{width:2.5rem}.w-2\.5{width:0.625rem}.w-20{width:5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-44{width:11rem}.w-60{width:15rem}.w-8{width:2rem}.w-\[92\%\]{width:92%}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-\[165px\]{max-width:165px}.max-w-\[88vw\]{max-width:88vw}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-2{--tw-translate-y:-0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.appearance-none{-webkit-appearance:none;appearance:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.break-all{word-break:break-all}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-t-3xl{border-top-left-radius:1.5rem;border-top-right-radius:1.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-300\/70{border-color:rgb(252 211 77 / 0.7)}.border-cream-border{--tw-border-opacity:1;border-color:rgb(231 223 208 / var(--tw-border-opacity, 1))}.border-forest-100{--tw-border-opacity:1;border-color:rgb(220 238 230 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-cream{--tw-bg-opacity:1;background-color:rgb(250 247 240 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-blue-600\/95{background-color:rgb(37 99 235 / 0.95)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-forest-100{--tw-bg-opacity:1;background-color:rgb(220 238 230 / var(--tw-bg-opacity, 1))}.bg-forest-50{--tw-bg-opacity:1;background-color:rgb(241 248 245 / var(--tw-bg-opacity, 1))}.bg-forest-800{--tw-bg-opacity:1;background-color:rgb(23 61 47 / var(--tw-bg-opacity, 1))}.bg-forest-900{--tw-bg-opacity:1;background-color:rgb(15 43 33 / var(--tw-bg-opacity, 1))}.bg-forest-950{--tw-bg-opacity:1;background-color:rgb(8 27 20 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-slate-950\/55{background-color:rgb(2 6 23 / 0.55)}.bg-slate-950\/75{background-color:rgb(2 6 23 / 0.75)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-slate-950\/90{background-color:rgb(2 6 23 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-forest-600{--tw-gradient-from:#2d6a4f var(--tw-gradient-from-position);--tw-gradient-to:rgb(45 106 79 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-700{--tw-gradient-from:#1f533c var(--tw-gradient-from-position);--tw-gradient-to:rgb(31 83 60 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-800{--tw-gradient-from:#173d2f var(--tw-gradient-from-position);--tw-gradient-to:rgb(23 61 47 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-900{--tw-gradient-from:#0f2b21 var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 43 33 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-slate-900{--tw-gradient-from:#0f172a var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 23 42 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-forest-800{--tw-gradient-to:rgb(23 61 47 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #173d2f var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-mystic-dark{--tw-gradient-to:rgb(76 29 149 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #4c1d95 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-emerald-500{--tw-gradient-to:#10b981 var(--tw-gradient-to-position)}.to-emerald-600{--tw-gradient-to:#059669 var(--tw-gradient-to-position)}.to-emerald-700{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.to-forest-700{--tw-gradient-to:#1f533c var(--tw-gradient-to-position)}.to-purple-900{--tw-gradient-to:#581c87 var(--tw-gradient-to-position)}.object-contain{object-fit:contain}.p-0{padding:0px}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-1{padding-bottom:0.25rem}.pb-24{padding-bottom:6rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-serif{font-family:Shippori Mincho, serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-forest-100\/80{color:rgb(220 238 230 / 0.8)}.text-forest-100\/85{color:rgb(220 238 230 / 0.85)}.text-forest-700{--tw-text-opacity:1;color:rgb(31 83 60 / var(--tw-text-opacity, 1))}.text-forest-800{--tw-text-opacity:1;color:rgb(23 61 47 / var(--tw-text-opacity, 1))}.text-forest-900{--tw-text-opacity:1;color:rgb(15 43 33 / var(--tw-text-opacity, 1))}.text-forest-950{--tw-text-opacity:1;color:rgb(8 27 20 / var(--tw-text-opacity, 1))}.text-mystic{--tw-text-opacity:1;color:rgb(124 58 237 / var(--tw-text-opacity, 1))}.text-mystic-dark{--tw-text-opacity:1;color:rgb(76 29 149 / var(--tw-text-opacity, 1))}.text-purple-100{--tw-text-opacity:1;color:rgb(243 232 255 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/90{color:rgb(255 255 255 / 0.9)}.accent-forest-700{accent-color:#1f533c}.opacity-0{opacity:0}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_-4px_14px_rgba\(0\2c 0\2c 0\2c 0\.05\)\]{--tw-shadow:0 -4px 14px rgba(0,0,0,0.05);--tw-shadow-colored:0 -4px 14px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.hover\:bg-amber-300:hover{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.hover\:bg-forest-900:hover{--tw-bg-opacity:1;background-color:rgb(15 43 33 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:from-forest-800:hover{--tw-gradient-from:#173d2f var(--tw-gradient-from-position);--tw-gradient-to:rgb(23 61 47 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:from-forest-900:hover{--tw-gradient-from:#0f2b21 var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 43 33 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-emerald-700:hover{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.hover\:to-emerald-800:hover{--tw-gradient-to:#065f46 var(--tw-gradient-to-position)}.hover\:text-red-700:hover{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-forest-700:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(31 83 60 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:hidden{display:none}.sm\:w-52{width:13rem}.sm\:max-w-lg{max-width:32rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}</style></head>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:Inter, Noto Sans JP, sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-20{bottom:5rem}.bottom-3{bottom:0.75rem}.left-1\/2{left:50%}.left-3{left:0.75rem}.right-3{right:0.75rem}.top-16{top:4rem}.top-3{top:0.75rem}.z-10{z-index:10}.z-30{z-index:30}.z-\[110\]{z-index:110}.z-\[400\]{z-index:400}.z-\[410\]{z-index:410}.z-\[450\]{z-index:450}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[75\]{z-index:75}.z-\[78\]{z-index:78}.z-\[80\]{z-index:80}.z-\[85\]{z-index:85}.mx-auto{margin-left:auto;margin-right:auto}.-mt-4{margin-top:-1rem}.mb-1{margin-bottom:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.mt-2\.5{margin-top:0.625rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-\[100dvh\]{height:100dvh}.h-1{height:0.25rem}.h-1\.5{height:0.375rem}.h-10{height:2.5rem}.h-2\.5{height:0.625rem}.h-20{height:5rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-60{height:15rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[75vh\]{max-height:75vh}.max-h-\[86dvh\]{max-height:86dvh}.max-h-\[90dvh\]{max-height:90dvh}.min-h-\[240px\]{min-height:240px}.w-10{width:2.5rem}.w-2\.5{width:0.625rem}.w-20{width:5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-44{width:11rem}.w-60{width:15rem}.w-8{width:2rem}.w-\[92\%\]{width:92%}.w-full{width:100%}.w-px{width:1px}.min-w-0{min-width:0px}.max-w-2xl{max-width:42rem}.max-w-3xl{max-width:48rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-\[165px\]{max-width:165px}.max-w-\[88vw\]{max-width:88vw}.max-w-full{max-width:100%}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-2{--tw-translate-y:-0.5rem;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.appearance-none{-webkit-appearance:none;appearance:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.break-all{word-break:break-all}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.rounded-t-3xl{border-top-left-radius:1.5rem;border-top-right-radius:1.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-300\/70{border-color:rgb(252 211 77 / 0.7)}.border-cream-border{--tw-border-opacity:1;border-color:rgb(231 223 208 / var(--tw-border-opacity, 1))}.border-forest-100{--tw-border-opacity:1;border-color:rgb(220 238 230 / var(--tw-border-opacity, 1))}.border-forest-200{--tw-border-opacity:1;border-color:rgb(184 220 205 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.bg-cream{--tw-bg-opacity:1;background-color:rgb(250 247 240 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-black\/30{background-color:rgb(0 0 0 / 0.3)}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-blue-600\/95{background-color:rgb(37 99 235 / 0.95)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-forest-100{--tw-bg-opacity:1;background-color:rgb(220 238 230 / var(--tw-bg-opacity, 1))}.bg-forest-50{--tw-bg-opacity:1;background-color:rgb(241 248 245 / var(--tw-bg-opacity, 1))}.bg-forest-800{--tw-bg-opacity:1;background-color:rgb(23 61 47 / var(--tw-bg-opacity, 1))}.bg-forest-900{--tw-bg-opacity:1;background-color:rgb(15 43 33 / var(--tw-bg-opacity, 1))}.bg-forest-950{--tw-bg-opacity:1;background-color:rgb(8 27 20 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-slate-950\/55{background-color:rgb(2 6 23 / 0.55)}.bg-slate-950\/75{background-color:rgb(2 6 23 / 0.75)}.bg-slate-950\/80{background-color:rgb(2 6 23 / 0.8)}.bg-slate-950\/90{background-color:rgb(2 6 23 / 0.9)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/90{background-color:rgb(255 255 255 / 0.9)}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-forest-600{--tw-gradient-from:#2d6a4f var(--tw-gradient-from-position);--tw-gradient-to:rgb(45 106 79 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-700{--tw-gradient-from:#1f533c var(--tw-gradient-from-position);--tw-gradient-to:rgb(31 83 60 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-800{--tw-gradient-from:#173d2f var(--tw-gradient-from-position);--tw-gradient-to:rgb(23 61 47 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-forest-900{--tw-gradient-from:#0f2b21 var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 43 33 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-slate-900{--tw-gradient-from:#0f172a var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 23 42 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-forest-800{--tw-gradient-to:rgb(23 61 47 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #173d2f var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-mystic-dark{--tw-gradient-to:rgb(76 29 149 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #4c1d95 var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-emerald-500{--tw-gradient-to:#10b981 var(--tw-gradient-to-position)}.to-emerald-600{--tw-gradient-to:#059669 var(--tw-gradient-to-position)}.to-emerald-700{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.to-forest-700{--tw-gradient-to:#1f533c var(--tw-gradient-to-position)}.to-purple-900{--tw-gradient-to:#581c87 var(--tw-gradient-to-position)}.object-contain{object-fit:contain}.p-0{padding:0px}.p-1{padding:0.25rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.pb-1{padding-bottom:0.25rem}.pb-24{padding-bottom:6rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.font-serif{font-family:Shippori Mincho, serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-forest-100\/80{color:rgb(220 238 230 / 0.8)}.text-forest-100\/85{color:rgb(220 238 230 / 0.85)}.text-forest-700{--tw-text-opacity:1;color:rgb(31 83 60 / var(--tw-text-opacity, 1))}.text-forest-800{--tw-text-opacity:1;color:rgb(23 61 47 / var(--tw-text-opacity, 1))}.text-forest-900{--tw-text-opacity:1;color:rgb(15 43 33 / var(--tw-text-opacity, 1))}.text-forest-950{--tw-text-opacity:1;color:rgb(8 27 20 / var(--tw-text-opacity, 1))}.text-mystic{--tw-text-opacity:1;color:rgb(124 58 237 / var(--tw-text-opacity, 1))}.text-mystic-dark{--tw-text-opacity:1;color:rgb(76 29 149 / var(--tw-text-opacity, 1))}.text-purple-100{--tw-text-opacity:1;color:rgb(243 232 255 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-white\/90{color:rgb(255 255 255 / 0.9)}.accent-forest-700{accent-color:#1f533c}.opacity-0{opacity:0}.opacity-80{opacity:0.8}.opacity-90{opacity:0.9}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-\[0_-4px_14px_rgba\(0\2c 0\2c 0\2c 0\.05\)\]{--tw-shadow:0 -4px 14px rgba(0,0,0,0.05);--tw-shadow-colored:0 -4px 14px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.duration-500{transition-duration:500ms}.hover\:bg-amber-300:hover{--tw-bg-opacity:1;background-color:rgb(252 211 77 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.hover\:bg-forest-100:hover{--tw-bg-opacity:1;background-color:rgb(220 238 230 / var(--tw-bg-opacity, 1))}.hover\:bg-forest-900:hover{--tw-bg-opacity:1;background-color:rgb(15 43 33 / var(--tw-bg-opacity, 1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-300:hover{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:from-forest-800:hover{--tw-gradient-from:#173d2f var(--tw-gradient-from-position);--tw-gradient-to:rgb(23 61 47 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:from-forest-900:hover{--tw-gradient-from:#0f2b21 var(--tw-gradient-from-position);--tw-gradient-to:rgb(15 43 33 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.hover\:to-emerald-700:hover{--tw-gradient-to:#047857 var(--tw-gradient-to-position)}.hover\:to-emerald-800:hover{--tw-gradient-to:#065f46 var(--tw-gradient-to-position)}.hover\:text-red-700:hover{--tw-text-opacity:1;color:rgb(185 28 28 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-forest-700:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(31 83 60 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:hidden{display:none}.sm\:w-52{width:13rem}.sm\:max-w-lg{max-width:32rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:rounded-3xl{border-radius:1.5rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}</style></head>
 
 <body class="bg-cream text-slate-800 h-[100dvh] flex flex-col overflow-hidden select-none">
 
@@ -959,8 +970,18 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   ========================================================== -->
   <script id="app-config-data" type="application/json">
 {
-  "configVersion": 2,
+  "configVersion": 3,
   "publicMode": false,
+  "illustBounds": [
+    [
+      34.6703,
+      135.72836
+    ],
+    [
+      34.6739,
+      135.73386
+    ]
+  ],
   "site": {
     "title": "近大農学部 里山探索マップ",
     "subtitle": "オープンワールド・QR開拓フィールドガイド",
@@ -978,8 +999,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       "desc": "キャンパス西側にある大きなため池のほとり（仮）です。\n水鳥や水生植物の観察ポイント、季節ごとの風景などを図鑑テキストとして自由に書き換えられます。",
       "category": "自然・水辺",
       "icon": "🦆",
-      "lat": 34.671,
-      "lng": 135.7315,
+      "lat": 34.6726,
+      "lng": 135.73078,
       "isSecret": false,
       "radius": 35,
       "photos": [],
@@ -994,8 +1015,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       "desc": "周回道路の西側に広がる里山の森スポット（仮）です。\n雑木林の樹種や木漏れ日の散策ポイントなどを紹介する枠として活用できます。",
       "category": "森・広場",
       "icon": "🌲",
-      "lat": 34.6708,
-      "lng": 135.7298,
+      "lat": 34.67253,
+      "lng": 135.72963,
       "isSecret": false,
       "radius": 35,
       "photos": [],
@@ -1010,8 +1031,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       "desc": "北の小水路・里山入口付近のスポット（仮）です。\n地形の高低差や水の流れ、周辺の生き物についての解説を載せられます。",
       "category": "展望・尾根",
       "icon": "🌿",
-      "lat": 34.6721,
-      "lng": 135.7326,
+      "lat": 34.6734,
+      "lng": 135.73183,
       "isSecret": false,
       "radius": 35,
       "photos": [],
@@ -1026,8 +1047,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       "desc": "南の小池の奥にひっそりと隠されたシークレットスポット（仮）です！\n現地でQRコードを読み取ることで、マップに特別なピンが刻まれます。",
       "category": "秘密の場所",
       "icon": "✨",
-      "lat": 34.6693,
-      "lng": 135.7312,
+      "lat": 34.67156,
+      "lng": 135.73095,
       "isSecret": true,
       "radius": 30,
       "photos": [],
@@ -1385,6 +1406,27 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 </div>
               </div>
 
+              <!-- イラスト地図の位置・サイズ微調整（実地図との重ね合わせキャリブレーション） -->
+              <div class="p-3.5 rounded-2xl bg-forest-50 border border-forest-100 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-bold text-forest-950">🎯 イラスト地図の位置・サイズ微調整</div>
+                  <button type="button" onclick="previewIllustOverlap()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-forest-100 text-forest-800 border border-forest-200 text-[10px] font-bold transition">
+                    👁️ 透過50%でマップ確認
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-600">実地図と重ねながら位置や縮尺を数メートル単位で微調整できます（書き出しHTMLにも保存されます）。</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="nudgeIllustBounds(0.00005, 0)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold">↑ 北へ</button>
+                  <button type="button" onclick="nudgeIllustBounds(-0.00005, 0)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold">↓ 南へ</button>
+                  <button type="button" onclick="nudgeIllustBounds(0, -0.00006)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold">← 西へ</button>
+                  <button type="button" onclick="nudgeIllustBounds(0, 0.00006)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold">→ 東へ</button>
+                  <button type="button" onclick="scaleIllustBounds(1.02)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold">＋ 拡大</button>
+                  <button type="button" onclick="scaleIllustBounds(0.98)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-[11px] font-bold">－ 縮小</button>
+                  <button type="button" onclick="resetIllustBounds()" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold">初期位置に戻す</button>
+                </div>
+                <div id="illust-bounds-readout" class="text-[10px] font-mono text-slate-500"></div>
+              </div>
+
               <!-- 探索記録リセット -->
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
                 <div>
@@ -1455,12 +1497,30 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
-        <div id="qr-reader-box" class="w-full min-h-[220px] rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center text-slate-300 text-xs text-center p-4">
-          カメラを起動しています…
+        <div class="relative w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-900">
+          <!-- html5-qrcode専用コンテナ（flex等のレイアウト干渉を避ける） -->
+          <div id="qr-reader-box" class="w-full"></div>
+          <!-- 起動中・エラー時オーバーレイ -->
+          <div id="qr-reader-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-200 text-xs text-center p-4 gap-2 bg-slate-900">
+            <span class="text-2xl animate-pulse">📷</span>
+            <div>カメラを起動しています…</div>
+          </div>
+        </div>
+        <!-- 画像ファイルからのQR解析用（カメラと干渉しない専用枠） -->
+        <div id="qr-file-reader-box" class="hidden"></div>
+
+        <div id="qr-scanner-status" class="text-[11px] text-center text-slate-600 font-medium leading-relaxed">
+          現地の案内板にあるQRコードを枠内に映してください
         </div>
 
-        <div id="qr-scanner-status" class="text-[11px] text-center text-slate-500">
-          現地の案内板にあるQRコードを枠内に映してください
+        <!-- カメラがうまく映らない・ピントが合わない時の確実な救済策 -->
+        <div class="flex flex-col gap-2">
+          <label class="w-full cursor-pointer py-2.5 px-4 rounded-xl bg-forest-50 hover:bg-forest-100 text-forest-900 border border-forest-200 text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.99]">
+            <span>📸</span>
+            <span>カメラが反応しない時：写真を撮って読み取る</span>
+            <input id="qr-image-file-input" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleQrImageFileSelect(event)">
+          </label>
+          <p class="text-[10px] text-slate-400 text-center">※ LINE等のアプリ内ブラウザではカメラが制限されることがあります。Safari / Chrome で開くか、上のボタンから読み取れます。</p>
         </div>
 
         <!-- カメラが使えない環境向け・ID手入力フォールバック -->
@@ -1563,19 +1623,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   ========================================================== -->
   <script>
     /* =========================================================
-       定数・狭域マップ座標（近大農学部キャンパス＆西側里山 約600m×500m）
+       定数・狭域マップ座標（近大農学部キャンパス＆西側里山：実測座標準拠）
+       基準点: 農学部本館(34.67233, 135.73232), 図書館(34.67212, 135.73325),
+               まほろば館内(34.67143, 135.73303), ファミマ(34.67117, 135.73273)
     ========================================================== */
-    const MAP_CENTER = [34.6709, 135.7318];
+    const MAP_CENTER = [34.67210, 135.73111];
     const INITIAL_ZOOM = 17.5; // 起動時の拡大率（大きいほど拡大：17.0〜19.0程度が目安）
-    const ILLUST_BOUNDS = [
-      [34.6682, 135.7278], // 南西
-      [34.6736, 135.7358]  // 北東
+    const DEFAULT_ILLUST_BOUNDS = [
+      [34.67030, 135.72836], // 南西
+      [34.67390, 135.73386]  // 北東
     ];
     const MAP_MAX_BOUNDS = [
-      [34.6668, 135.7260],
-      [34.6750, 135.7376]
+      [34.6690, 135.7265],
+      [34.6752, 135.7358]
     ];
-    const SIM_START_POS = { lat: 34.6698, lng: 135.7339 }; // まほろば館付近
+    const SIM_START_POS = { lat: 34.67135, lng: 135.73300 }; // まほろば館付近
     const SECRET_RADAR_RADIUS = 60; // 狭域スケール：60m以内でシークレット気配察知
 
     const PROGRESS_STORAGE_KEY = 'kindai_satoyama_discovered_v2';
@@ -1618,6 +1680,8 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     let qrMode = 'id'; // 'id' | 'url'
     let qrScannerInstance = null;
     let qrScanLock = false;
+    let qrStopPromise = Promise.resolve();
+    let qrSessionSeq = 0;
 
     // Leaflet 関連
     let map = null;
@@ -1704,6 +1768,17 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       safe.configVersion = Number(safe.configVersion) || 1;
       safe.publicMode = Boolean(safe.publicMode);
       safe.qrBaseUrl = String(safe.qrBaseUrl || '');
+      const validBounds = Array.isArray(safe.illustBounds)
+        && safe.illustBounds.length === 2
+        && Array.isArray(safe.illustBounds[0])
+        && Array.isArray(safe.illustBounds[1])
+        && safe.illustBounds.every(pair => pair.length === 2 && Number.isFinite(Number(pair[0])) && Number.isFinite(Number(pair[1])));
+      safe.illustBounds = validBounds
+        ? [
+            [Number(safe.illustBounds[0][0]), Number(safe.illustBounds[0][1])],
+            [Number(safe.illustBounds[1][0]), Number(safe.illustBounds[1][1])]
+          ]
+        : deepClone(DEFAULT_ILLUST_BOUNDS);
       safe.site = Object.assign({
         title: '近大農学部 里山探索マップ',
         subtitle: 'オープンワールド・QR開拓フィールドガイド',
@@ -1836,10 +1911,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
        専用・近大農学部＆里山（狭域）手描き風イラスト地図生成（SVG Blob URL）
     ========================================================== */
     function buildSatoyamaIllustBlobUrl() {
-      // 範囲: lat 34.6682..34.6736 (南北600m), lng 135.7278..135.7358 (東西730m)
-      // いただいたスクリーンショットの地形・校舎・ため池・ループ道路・小池・北小水路・第二阪奈道路を再現
+      // 範囲: lat 34.67030..34.67390 (南北約400m), lng 135.72836..135.73386 (東西約502m)
+      // メルカトル投影比 1000:800 に合わせ、国土地理院タイル・実際の建物配置と一致するよう精密に配置
       const svg = `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 820" width="1000" height="820">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800" preserveAspectRatio="none">
   <defs>
     <linearGradient id="forestBg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#c9ebd4"/>
@@ -1863,122 +1938,122 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   </defs>
 
   <!-- 里山グリーン下地 -->
-  <rect width="1000" height="820" fill="url(#forestBg)"/>
-  <rect width="1000" height="820" fill="url(#treePattern)"/>
+  <rect width="1000" height="800" fill="url(#forestBg)"/>
+  <rect width="1000" height="800" fill="url(#treePattern)"/>
 
   <!-- ゆるやかな等高線（里山の起伏） -->
   <g fill="none" stroke="#8fc7a2" stroke-width="2" stroke-dasharray="8 8" opacity="0.55">
-    <path d="M -20 190 Q 150 220 220 380 T 170 690 T 330 840"/>
-    <path d="M 40 -10 Q 190 120 150 310 T 90 610 T 210 830"/>
-    <path d="M 300 480 Q 380 560 440 690 T 520 840"/>
+    <path d="M -20 185 Q 150 215 220 370 T 170 675 T 330 815"/>
+    <path d="M 40 -10 Q 190 115 150 300 T 90 595 T 210 810"/>
+    <path d="M 300 470 Q 380 550 440 675 T 520 815"/>
   </g>
 
   <!-- キャンパス敷地（東側の明るいエリア） -->
-  <path d="M 555 215
-           Q 640 165 730 115
-           L 1000 115
-           L 1000 715
-           Q 860 765 745 775
-           Q 680 765 655 685
-           Q 600 570 505 465
-           Q 455 395 470 315
-           Q 485 245 555 215 Z"
+  <path d="M 555 212
+           Q 640 162 730 112
+           L 1000 112
+           L 1000 700
+           Q 860 750 745 758
+           Q 680 748 655 670
+           Q 600 558 505 456
+           Q 456 388 470 308
+           Q 485 242 555 212 Z"
         fill="url(#campusGrad)" stroke="#dfd5c3" stroke-width="4"/>
 
   <!-- 北側の小水路（沢） -->
-  <path d="M 678 -5 L 664 68 L 632 108 L 620 148" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
-  <path d="M 678 -5 L 664 68 L 632 108 L 620 148" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+  <path d="M 680 -5 L 664 56 L 636 86 L 622 132" fill="none" stroke="#60a5fa" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <path d="M 680 -5 L 664 56 L 636 86 L 622 132" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
 
   <!-- ため池を囲む周回ループ道路 -->
-  <path d="M 565 232
-           Q 480 185 408 106
-           Q 392 94 374 106
-           Q 310 155 274 236
-           Q 262 285 280 344
-           Q 308 408 386 418
-           Q 458 418 506 368
-           L 562 320"
-        fill="none" stroke="#cbd5e1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M 565 232
-           Q 480 185 408 106
-           Q 392 94 374 106
-           Q 310 155 274 236
-           Q 262 285 280 344
-           Q 308 408 386 418
-           Q 458 418 506 368
-           L 562 320"
-        fill="none" stroke="#f8fafc" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 564 224
+           Q 478 178 408 100
+           Q 394 88 376 100
+           Q 312 148 274 228
+           Q 262 276 280 334
+           Q 308 394 388 402
+           Q 458 402 506 352
+           L 564 304"
+        fill="none" stroke="#cbd5e1" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 564 224
+           Q 478 178 408 100
+           Q 394 88 376 100
+           Q 312 148 274 228
+           Q 262 276 280 334
+           Q 308 394 388 402
+           Q 458 402 506 352
+           L 564 304"
+        fill="none" stroke="#f8fafc" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- 大きなため池 -->
-  <path d="M 365 206
-           Q 425 250 486 284
-           Q 452 320 412 332
-           Q 375 338 364 300
-           Q 348 258 345 232 Z"
+  <path d="M 365 198
+           Q 424 242 484 274
+           Q 450 310 412 320
+           Q 375 326 364 290
+           Q 348 250 345 224 Z"
         fill="url(#pondGrad)" stroke="#0284c7" stroke-width="3"/>
-  <path d="M 380 245 Q 406 254 430 274" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  <path d="M 380 238 Q 406 246 430 266" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
 
   <!-- 南側の小池 -->
-  <ellipse cx="478" cy="532" rx="14" ry="10" transform="rotate(-32 478 532)" fill="url(#pondGrad)" stroke="#0284c7" stroke-width="2.5"/>
+  <ellipse cx="478" cy="516" rx="14" ry="10" transform="rotate(-32 478 516)" fill="url(#pondGrad)" stroke="#0284c7" stroke-width="2.5"/>
 
   <!-- キャンパス内道路網 -->
-  <g fill="none" stroke="#cbd5e1" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 565 232 Q 625 250 715 248 L 1005 248"/>
-    <path d="M 565 232 L 565 512 L 725 512 L 725 660 L 755 688 L 935 688 L 1005 665"/>
-    <path d="M 920 688 L 755 752 L 748 776 L 772 825"/>
+  <g fill="none" stroke="#cbd5e1" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 564 224 Q 625 240 715 238 L 1005 238"/>
+    <path d="M 564 224 L 564 502 L 725 502 L 725 646 L 755 672 L 935 672 L 1005 648"/>
+    <path d="M 920 672 L 755 732 L 748 756 L 772 805"/>
   </g>
-  <g fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 565 232 Q 625 250 715 248 L 1005 248"/>
-    <path d="M 565 232 L 565 512 L 725 512 L 725 660 L 755 688 L 935 688 L 1005 665"/>
-    <path d="M 920 688 L 755 752 L 748 776 L 772 825"/>
+  <g fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 564 224 Q 625 240 715 238 L 1005 238"/>
+    <path d="M 564 224 L 564 502 L 725 502 L 725 646 L 755 672 L 935 672 L 1005 648"/>
+    <path d="M 920 672 L 755 732 L 748 756 L 772 805"/>
   </g>
 
   <!-- 駐車場エリア（北東） -->
-  <rect x="795" y="155" width="195" height="68" rx="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2.5"/>
-  <circle cx="952" cy="176" r="16" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
-  <text x="952" y="182" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="800" fill="#ffffff">P</text>
+  <rect x="790" y="150" width="202" height="66" rx="12" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2.5"/>
+  <circle cx="956" cy="164" r="16" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+  <text x="956" y="170" text-anchor="middle" font-family="Inter, sans-serif" font-size="16" font-weight="800" fill="#ffffff">P</text>
 
-  <!-- 農学部 校舎群 -->
+  <!-- 農学部 校舎群（ならやま館・まほろば館） -->
   <g fill="#f6ebd3" stroke="#d4c098" stroke-width="3" stroke-linejoin="round">
-    <!-- 中央研究棟 -->
-    <rect x="582" y="310" width="175" height="106" rx="8"/>
-    <rect x="772" y="310" width="185" height="106" rx="8"/>
-    <rect x="748" y="346" width="32" height="32" rx="4"/>
-    <!-- 西館・実験棟 -->
-    <rect x="514" y="352" width="44" height="86" rx="6"/>
-    <rect x="582" y="454" width="66" height="46" rx="6"/>
-    <rect x="734" y="456" width="42" height="145" rx="6" fill="#e5e7eb" stroke="#cbd5e1"/>
+    <!-- ならやま館（北側の2連研究棟） -->
+    <rect x="578" y="294" width="182" height="108" rx="8"/>
+    <rect x="772" y="294" width="194" height="108" rx="8"/>
+    <rect x="748" y="330" width="34" height="34" rx="4"/>
+    <!-- 西実験棟 -->
+    <rect x="512" y="348" width="44" height="84" rx="6"/>
+    <rect x="578" y="442" width="66" height="46" rx="6"/>
+    <rect x="732" y="446" width="42" height="140" rx="6" fill="#e5e7eb" stroke="#cbd5e1"/>
     <!-- まほろば館 -->
-    <path d="M 782 536 L 906 536 L 906 588 L 930 588 L 930 524 L 952 524 L 952 642 L 748 642 L 748 594 L 782 594 Z"/>
+    <path d="M 780 520 L 906 520 L 906 572 L 928 572 L 928 510 L 950 510 L 950 626 L 746 626 L 746 578 L 780 578 Z"/>
   </g>
 
   <!-- 第二阪奈道路（南東） -->
-  <path d="M 710 830 L 1015 722" fill="none" stroke="#475569" stroke-width="30"/>
-  <path d="M 710 830 L 1015 722" fill="none" stroke="#64748b" stroke-width="22"/>
-  <path d="M 710 830 L 1015 722" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-dasharray="14 10"/>
+  <path d="M 730 808 L 1015 708" fill="none" stroke="#475569" stroke-width="28"/>
+  <path d="M 730 808 L 1015 708" fill="none" stroke="#64748b" stroke-width="20"/>
+  <path d="M 730 808 L 1015 708" fill="none" stroke="#e2e8f0" stroke-width="2.5" stroke-dasharray="14 10"/>
 
   <!-- 木のイラスト（装飾アクセント） -->
   <g opacity="0.88">
-    <g transform="translate(175,260)"><circle cx="0" cy="0" r="22" fill="#5fb37d"/><circle cx="14" cy="8" r="16" fill="#4aa069"/><circle cx="-12" cy="10" r="14" fill="#77c794"/></g>
-    <g transform="translate(150,515)"><circle cx="0" cy="0" r="24" fill="#5fb37d"/><circle cx="16" cy="9" r="18" fill="#4aa069"/><circle cx="-14" cy="10" r="15" fill="#77c794"/></g>
-    <g transform="translate(295,620)"><circle cx="0" cy="0" r="20" fill="#5fb37d"/><circle cx="12" cy="8" r="15" fill="#4aa069"/></g>
-    <g transform="translate(525,115)"><circle cx="0" cy="0" r="19" fill="#5fb37d"/><circle cx="14" cy="6" r="14" fill="#4aa069"/></g>
-    <g transform="translate(230,110)"><circle cx="0" cy="0" r="21" fill="#5fb37d"/><circle cx="-12" cy="8" r="15" fill="#77c794"/></g>
+    <g transform="translate(175,252)"><circle cx="0" cy="0" r="22" fill="#5fb37d"/><circle cx="14" cy="8" r="16" fill="#4aa069"/><circle cx="-12" cy="10" r="14" fill="#77c794"/></g>
+    <g transform="translate(150,500)"><circle cx="0" cy="0" r="24" fill="#5fb37d"/><circle cx="16" cy="9" r="18" fill="#4aa069"/><circle cx="-14" cy="10" r="15" fill="#77c794"/></g>
+    <g transform="translate(295,605)"><circle cx="0" cy="0" r="20" fill="#5fb37d"/><circle cx="12" cy="8" r="15" fill="#4aa069"/></g>
+    <g transform="translate(525,112)"><circle cx="0" cy="0" r="19" fill="#5fb37d"/><circle cx="14" cy="6" r="14" fill="#4aa069"/></g>
+    <g transform="translate(230,108)"><circle cx="0" cy="0" r="21" fill="#5fb37d"/><circle cx="-12" cy="8" r="15" fill="#77c794"/></g>
   </g>
 
   <!-- 手描き風エリアラベル -->
   <g font-family="Noto Sans JP, sans-serif" font-weight="800" text-anchor="middle">
-    <text x="178" y="385" font-size="22" fill="#1b4332" opacity="0.72" letter-spacing="4">近大・里山エリア</text>
-    <text x="415" y="286" font-size="16" fill="#0c4a6e">大きなため池</text>
-    <text x="480" y="566" font-size="13" fill="#0369a1">南の小池</text>
-    <text x="642" y="170" font-size="13" fill="#0369a1">北の小水路</text>
-    <text x="772" y="368" font-size="17" fill="#785e38">農学部 校舎群</text>
-    <text x="842" y="612" font-size="18" fill="#5c4423">まほろば館</text>
-    <text x="895" y="788" font-size="13" fill="#334155" transform="rotate(-19 895 788)">第二阪奈道路</text>
+    <text x="178" y="375" font-size="22" fill="#1b4332" opacity="0.72" letter-spacing="4">近大・里山エリア</text>
+    <text x="415" y="276" font-size="16" fill="#0c4a6e">大きなため池</text>
+    <text x="480" y="550" font-size="13" fill="#0369a1">南の小池</text>
+    <text x="646" y="158" font-size="13" fill="#0369a1">北の小水路</text>
+    <text x="772" y="354" font-size="17" fill="#785e38">農学部 校舎群</text>
+    <text x="844" y="596" font-size="18" fill="#5c4423">まほろば館</text>
+    <text x="895" y="772" font-size="13" fill="#334155" transform="rotate(-19 895 772)">第二阪奈道路</text>
   </g>
 
   <!-- 方位記号（コンパス） -->
-  <g transform="translate(86, 735)">
+  <g transform="translate(86, 718)">
     <circle cx="0" cy="0" r="32" fill="#ffffff" fill-opacity="0.82" stroke="#1f533c" stroke-width="2.5"/>
     <polygon points="0,-22 7,2 0,-3 -7,2" fill="#dc2626"/>
     <polygon points="0,22 7,2 0,7 -7,2" fill="#334155"/>
@@ -1987,6 +2062,66 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 </svg>`;
       const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
       return URL.createObjectURL(blob);
+    }
+
+    function getActiveIllustBounds() {
+      return (appConfig && appConfig.illustBounds) ? appConfig.illustBounds : DEFAULT_ILLUST_BOUNDS;
+    }
+
+    function updateIllustBoundsReadout() {
+      const el = document.getElementById('illust-bounds-readout');
+      if (!el) return;
+      const b = getActiveIllustBounds();
+      el.textContent = `南西: [${b[0][0].toFixed(5)}, ${b[0][1].toFixed(5)}] / 北東: [${b[1][0].toFixed(5)}, ${b[1][1].toFixed(5)}]`;
+    }
+
+    function nudgeIllustBounds(dLat, dLng) {
+      const b = getActiveIllustBounds();
+      appConfig.illustBounds = [
+        [Number((b[0][0] + dLat).toFixed(6)), Number((b[0][1] + dLng).toFixed(6))],
+        [Number((b[1][0] + dLat).toFixed(6)), Number((b[1][1] + dLng).toFixed(6))]
+      ];
+      if (illustOverlay) illustOverlay.setBounds(appConfig.illustBounds);
+      saveDraftConfig();
+      updateIllustBoundsReadout();
+      showToast('イラスト地図の位置を微調整しました');
+    }
+
+    function scaleIllustBounds(factor) {
+      const b = getActiveIllustBounds();
+      const cLat = (b[0][0] + b[1][0]) / 2;
+      const cLng = (b[0][1] + b[1][1]) / 2;
+      const hLat = ((b[1][0] - b[0][0]) / 2) * factor;
+      const hLng = ((b[1][1] - b[0][1]) / 2) * factor;
+      appConfig.illustBounds = [
+        [Number((cLat - hLat).toFixed(6)), Number((cLng - hLng).toFixed(6))],
+        [Number((cLat + hLat).toFixed(6)), Number((cLng + hLng).toFixed(6))]
+      ];
+      if (illustOverlay) illustOverlay.setBounds(appConfig.illustBounds);
+      saveDraftConfig();
+      updateIllustBoundsReadout();
+      showToast(factor > 1 ? 'イラスト地図を少し拡大しました' : 'イラスト地図を少し縮小しました');
+    }
+
+    function resetIllustBounds() {
+      appConfig.illustBounds = deepClone(DEFAULT_ILLUST_BOUNDS);
+      if (illustOverlay) illustOverlay.setBounds(appConfig.illustBounds);
+      saveDraftConfig();
+      updateIllustBoundsReadout();
+      showToast('イラスト地図の位置を実測基準位置に戻しました');
+    }
+
+    function previewIllustOverlap() {
+      const slider = document.getElementById('slider-illust');
+      const chk = document.getElementById('toggle-illust');
+      if (chk) chk.checked = true;
+      toggleIllustLayer(true);
+      if (slider) {
+        slider.value = 50;
+        updateIllustOpacity(50);
+      }
+      switchTab('map');
+      showToast('イラストを透過50%にしました。下の国土地理院地図との重なりを確認できます');
     }
 
     /* =========================================================
@@ -2031,7 +2166,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
       // 専用イラスト地図を実座標へ重ね合わせ
       defaultIllustUrl = buildSatoyamaIllustBlobUrl();
-      illustOverlay = L.imageOverlay(defaultIllustUrl, ILLUST_BOUNDS, {
+      illustOverlay = L.imageOverlay(defaultIllustUrl, getActiveIllustBounds(), {
         opacity: 0.92,
         interactive: false
       }).addTo(map);
@@ -2085,7 +2220,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     function resetMapView() {
-      if (map) map.fitBounds(ILLUST_BOUNDS, { padding: [10, 10] });
+      if (map) map.fitBounds(getActiveIllustBounds(), { padding: [10, 10] });
     }
 
     function handleCustomMapUpload(event) {
@@ -2380,23 +2515,43 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     /* =========================================================
        スポット発見（QRコード専用アンロック）
     ========================================================== */
+    function findSpotIdLoose(candidate) {
+      const clean = String(candidate || '').trim();
+      if (!clean) return null;
+      const exact = appConfig.spots.find(s => s.id === clean);
+      if (exact) return exact.id;
+      const lower = clean.toLowerCase();
+      const ci = appConfig.spots.find(s => String(s.id || '').toLowerCase() === lower);
+      return ci ? ci.id : null;
+    }
+
     function extractSpotIdFromQr(rawText) {
-      const text = (rawText || '').trim();
+      const text = String(rawText || '').trim();
       if (!text) return null;
 
-      // そのままスポットIDに一致
-      const direct = appConfig.spots.find(s => s.id === text);
-      if (direct) return direct.id;
+      // 1. そのままスポットIDに一致
+      const directId = findSpotIdLoose(text);
+      if (directId) return directId;
 
-      // URL形式（?spot=xxx）から抽出
+      // 2. URL形式（?spot=xxx）から抽出
       try {
         const url = new URL(text);
         const param = url.searchParams.get('spot');
-        if (param && appConfig.spots.some(s => s.id === param)) return param;
-      } catch (e) {
-        // URLでない場合もクエリ断片をチェック
-        const m = text.match(/[?&]spot=([a-zA-Z0-9_-]+)/);
-        if (m && appConfig.spots.some(s => s.id === m[1])) return m[1];
+        const matched = findSpotIdLoose(param);
+        if (matched) return matched;
+      } catch (e) {}
+
+      // 3. クエリ断片・ハッシュ内・エンコード済み文字列からも抽出
+      const m = text.match(/[?#&]spot=([^&#\s]+)/i);
+      if (m && m[1]) {
+        try {
+          const decoded = decodeURIComponent(m[1]);
+          const matched = findSpotIdLoose(decoded);
+          if (matched) return matched;
+        } catch (e) {
+          const matched = findSpotIdLoose(m[1]);
+          if (matched) return matched;
+        }
       }
       return null;
     }
@@ -2477,10 +2632,52 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
     }
 
     /* =========================================================
-       内蔵QRコードスキャナー（html5-qrcode + 手入力）
+       内蔵QRコードスキャナー（html5-qrcode + 写真読取 + 手入力）
     ========================================================== */
-    function openQrScanner() {
+    function setQrPlaceholder(visible, htmlContent = '') {
+      const ph = document.getElementById('qr-reader-placeholder');
+      if (!ph) return;
+      if (htmlContent) ph.innerHTML = htmlContent;
+      ph.classList.toggle('hidden', !visible);
+    }
+
+    async function stopQrScannerSafely() {
+      const inst = qrScannerInstance;
+      qrScannerInstance = null;
+      if (!inst) return;
+      try {
+        const state = typeof inst.getState === 'function' ? inst.getState() : 2;
+        if (state === 2 || state === 3) {
+          await inst.stop();
+        }
+      } catch (e) {}
+      try {
+        await inst.clear();
+      } catch (e) {}
+    }
+
+    function buildQrScannerConfig() {
+      const config = {
+        fps: 12,
+        aspectRatio: 1.0,
+        qrbox: (viewfinderWidth, viewfinderHeight) => {
+          const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+          const size = Math.max(140, Math.min(260, Math.floor(minEdge * 0.72)));
+          return { width: size, height: size };
+        },
+        experimentalFeatures: {
+          useBarCodeDetectorIfSupported: true
+        }
+      };
+      if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+        config.formatsToSupport = [Html5QrcodeSupportedFormats.QR_CODE];
+      }
+      return config;
+    }
+
+    async function openQrScanner() {
       closeModal();
+      const sessionId = ++qrSessionSeq;
       document.getElementById('qr-scanner-modal').classList.remove('hidden');
       document.getElementById('qr-manual-input').value = '';
       qrScanLock = false;
@@ -2488,50 +2685,122 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       const readerBox = document.getElementById('qr-reader-box');
       const statusEl = document.getElementById('qr-scanner-status');
 
+      setQrPlaceholder(true, '<span class="text-2xl animate-pulse">📷</span><div>カメラを起動しています…</div>');
+      statusEl.textContent = 'カメラへのアクセス許可が出たら「許可」を選んでください';
+
+      // 前回のカメラ停止完了を確実に待つ
+      await qrStopPromise;
+      if (sessionId !== qrSessionSeq) return;
+
       if (typeof Html5Qrcode === 'undefined') {
-        readerBox.innerHTML = '<div class="text-amber-300 text-xs leading-relaxed">QRスキャナーライブラリを読み込めませんでした。<br>下の入力欄からスポットID（例: spot_a）を入力してください。</div>';
+        setQrPlaceholder(true, '<div class="text-amber-300 text-xs leading-relaxed">QRスキャナーライブラリを読み込めませんでした。<br>下の入力欄からスポットIDを入力してください。</div>');
         return;
       }
 
       readerBox.innerHTML = '';
-      statusEl.textContent = 'カメラを起動しています…';
+
+      const onDecoded = (decodedText) => {
+        if (qrScanLock || sessionId !== qrSessionSeq) return;
+        const spotId = extractSpotIdFromQr(decodedText);
+        if (spotId) {
+          qrScanLock = true;
+          closeQrScanner();
+          discoverSpotByQr(spotId);
+        } else {
+          const preview = String(decodedText || '').slice(0, 40);
+          statusEl.textContent = `一致するスポットがありません（読取内容: ${preview}）`;
+        }
+      };
+
+      const scanConfig = buildQrScannerConfig();
+      const scannerOpts = { verbose: false };
+      if (typeof Html5QrcodeSupportedFormats !== 'undefined') {
+        scannerOpts.formatsToSupport = [Html5QrcodeSupportedFormats.QR_CODE];
+      }
+      scannerOpts.experimentalFeatures = { useBarCodeDetectorIfSupported: true };
+
+      const instance = new Html5Qrcode('qr-reader-box', scannerOpts);
+      qrScannerInstance = instance;
 
       try {
-        qrScannerInstance = new Html5Qrcode('qr-reader-box');
-        qrScannerInstance.start(
-          { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 210, height: 210 } },
-          (decodedText) => {
-            if (qrScanLock) return;
-            const spotId = extractSpotIdFromQr(decodedText);
-            if (spotId) {
-              qrScanLock = true;
-              closeQrScanner();
-              discoverSpotByQr(spotId);
-            } else {
-              statusEl.textContent = 'この探索マップのQRコードではありません';
-            }
-          },
-          () => {}
-        ).then(() => {
-          statusEl.textContent = '現地の案内板にあるQRコードを枠内に映してください';
-        }).catch(() => {
-          readerBox.innerHTML = '<div class="text-slate-300 text-xs leading-relaxed p-3">📷 カメラへのアクセスが許可されていないか、PCプレビュー環境のため起動できません。<br><span class="text-amber-300 font-bold">下の入力欄（例: spot_a）</span>または「編集・管理 → QR発行・テスト」から動作確認できます。</div>';
-          statusEl.textContent = 'カメラ待機なし（手入力でテスト可能）';
-        });
-      } catch (e) {
-        readerBox.innerHTML = '<div class="text-slate-300 text-xs p-3">カメラを起動できませんでした。下の入力欄をご利用ください。</div>';
+        // 1. まず背面カメラ（environment）で起動を試行
+        try {
+          await instance.start({ facingMode: 'environment' }, scanConfig, onDecoded, () => {});
+        } catch (firstErr) {
+          if (sessionId !== qrSessionSeq) return;
+          // 2. 失敗時は利用可能なカメラ一覧を取得して背面カメラを自動選択して再試行
+          const cameras = await Html5Qrcode.getCameras();
+          if (!cameras || cameras.length === 0) throw firstErr;
+          const backCam = cameras.find(c => /back|rear|environment|背面|外/i.test(c.label || ''))
+            || cameras[cameras.length - 1];
+          await instance.start(backCam.id, scanConfig, onDecoded, () => {});
+        }
+
+        if (sessionId !== qrSessionSeq) {
+          qrStopPromise = stopQrScannerSafely();
+          return;
+        }
+
+        setQrPlaceholder(false);
+        statusEl.textContent = '現地の案内板にあるQRコードを枠内に映してください';
+      } catch (err) {
+        if (sessionId !== qrSessionSeq) return;
+        qrStopPromise = stopQrScannerSafely();
+        const isInsecure = location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+        const errMsg = isInsecure
+          ? 'カメラ機能はHTTPSの公開サイト上で動作します。'
+          : 'カメラを起動できませんでした（ブラウザのカメラ許可がOFF、またはLINE等のアプリ内ブラウザ制限の可能性があります）。';
+        setQrPlaceholder(true, `
+          <div class="text-slate-200 text-xs leading-relaxed space-y-2 max-w-xs">
+            <div class="text-amber-300 font-bold">📷 カメラを起動できませんでした</div>
+            <p class="text-[11px] text-slate-300">${escapeHtml(errMsg)}</p>
+            <p class="text-[11px] text-emerald-300 font-bold">下の「📸 写真を撮って読み取る」またはスポットID入力から解除できます。</p>
+          </div>
+        `);
+        statusEl.textContent = '写真読取またはスポットID手入力をご利用ください';
       }
     }
 
     function closeQrScanner() {
+      qrSessionSeq++;
       document.getElementById('qr-scanner-modal').classList.add('hidden');
-      if (qrScannerInstance) {
-        const inst = qrScannerInstance;
-        qrScannerInstance = null;
-        try {
-          inst.stop().then(() => inst.clear()).catch(() => {});
-        } catch (e) {}
+      qrStopPromise = stopQrScannerSafely();
+    }
+
+    async function handleQrImageFileSelect(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const statusEl = document.getElementById('qr-scanner-status');
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('QR解析ライブラリを読み込めませんでした');
+        return;
+      }
+
+      statusEl.textContent = '写真からQRコードを解析しています…';
+      let fileScanner = null;
+      try {
+        const fileBox = document.getElementById('qr-file-reader-box');
+        fileBox.innerHTML = '';
+        fileScanner = new Html5Qrcode('qr-file-reader-box', { verbose: false });
+        const decodedText = await fileScanner.scanFile(file, false);
+        const spotId = extractSpotIdFromQr(decodedText);
+        if (spotId) {
+          closeQrScanner();
+          discoverSpotByQr(spotId);
+        } else {
+          const preview = String(decodedText || '').slice(0, 40);
+          statusEl.textContent = `一致するスポットがありません（読取内容: ${preview}）`;
+          showToast('この探索マップのQRコードではありません');
+        }
+      } catch (e) {
+        statusEl.textContent = '写真からQRコードを読み取れませんでした。ピントを合わせて正面から撮り直してください。';
+        showToast('QRコードを認識できませんでした');
+      } finally {
+        if (fileScanner) {
+          try { await fileScanner.clear(); } catch (e) {}
+        }
       }
     }
 
@@ -2697,6 +2966,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       renderGuideTab();
       renderSpotEditors();
       renderQrPanel();
+      updateIllustBoundsReadout();
       updateDraftBadges();
       updateAdminVisibility();
       checkSecretProximityRadar();
@@ -3441,6 +3711,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       appConfig = deepClone(embeddedConfig);
       hasUnsavedDraft = false;
       expandedEditorSpotId = null;
+      if (illustOverlay) illustOverlay.setBounds(getActiveIllustBounds());
       syncSiteEditorInputs();
       renderAll();
       showToast('下書きを破棄して元の設定に戻しました');
@@ -3744,6 +4015,13 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           const matchedId = extractSpotIdFromQr(spotParam);
           if (matchedId) {
             setTimeout(() => discoverSpotByQr(matchedId), 450);
+          } else {
+            setTimeout(() => showToast(`未登録のスポットIDです (${spotParam})`), 450);
+          }
+          // リロード時に毎回再発火しないようURLの?spotパラメータのみ整理
+          if (window.history && typeof window.history.replaceState === 'function') {
+            const cleanUrl = window.location.pathname + window.location.hash;
+            window.history.replaceState({}, '', cleanUrl);
           }
         }
       } catch (e) {}
